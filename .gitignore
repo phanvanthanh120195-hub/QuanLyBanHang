@@ -1,0 +1,18 @@
+# Bí mật & dữ liệu — KHÔNG commit
+.env
+.env.*
+!.env.example
+*.dump
+*.dump.age
+backups/
+.pgdata/
+
+# Build & công cụ
+node_modules/
+.output/
+.nuxt/
+.wrangler/
+dist/
+coverage/
+playwright-report/
+test-results/
