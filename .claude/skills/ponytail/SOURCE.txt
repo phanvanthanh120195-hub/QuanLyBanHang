@@ -1,0 +1,1 @@
+﻿Nguon: https://github.com/DietrichGebert/ponytail (v5.3.3, commit ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10). Chi copy 6 skill, khong cai hook. Giay phep MIT: xem LICENSE.
