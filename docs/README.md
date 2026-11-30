@@ -59,6 +59,16 @@ pnpm add -D @vite-pwa/nuxt
 
 `pnpm-workspace.yaml` đặt `minimumReleaseAge: 1440` (không cài bản phát hành chưa đủ 1 ngày) và `onlyBuiltDependencies` (chỉ cho `esbuild`, `workerd` chạy script lúc cài).
 
+**Máy nhà và máy công ty khác nhau ở đâu?** Chỉ khác cách bật PostgreSQL ở máy, còn code, chuỗi kết nối và lệnh test giống nhau:
+
+| | Máy nhà | Máy công ty (không có quyền admin) |
+|---|---|---|
+| PostgreSQL dev | Docker: `pnpm db:up` (cổng 5440) | `embedded-postgres` — *chưa cài: `pnpm add -D embedded-postgres@17.9.0-beta.17 pg`, script `db:embedded` chưa viết* |
+| Test tích hợp | Testcontainers (mặc định) | `TEST_PG=embedded` trong `.env.test.local` |
+| Diễn tập khôi phục sao lưu | ✅ Làm ở đây | Không nên (không để khoá giải mã trên máy công ty) |
+
+Chi tiết: [BE/trien-khai.md §1](BE/trien-khai.md#1-chạy-ở-máy-dev), [BE/kiem-thu.md §2](BE/kiem-thu.md#2-integration-test-postgresql-thật). Ở máy công ty nhớ thêm `allowBuilds` cho `@embedded-postgres/windows-x64` vào `pnpm-workspace.yaml` (pnpm chặn script cài đặt mặc định).
+
 ---
 
 ## Thứ tự triển khai: xen kẽ BE → FE theo từng tính năng

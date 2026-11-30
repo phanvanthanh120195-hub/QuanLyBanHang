@@ -23,7 +23,7 @@
 | DB | Supabase PostgreSQL qua **Hyperdrive**, driver `postgres`, ORM **Drizzle** |
 | Kiểm tra dữ liệu vào | **Zod** (`shared/schemas`), dùng `readValidatedBody`, `getValidatedQuery` |
 | Đăng nhập | Supabase Auth (gọi từ server), kiểm tra JWT bằng `jose` |
-| Test | Vitest + Testcontainers |
+| Test | Vitest + Testcontainers (máy nhà, CI) / `embedded-postgres` (máy công ty) |
 
 ## Cấu trúc thư mục BE
 
@@ -51,7 +51,7 @@ shared/
 Mỗi bước: **viết test → code → test xanh → cập nhật checklist.**
 
 ### M0: Nền tảng
-- [x] Bước 0 trong [../README.md](../README.md). PostgreSQL dev bằng Docker ([trien-khai.md §1](trien-khai.md#1-chạy-ở-máy-dev))
+- [x] Bước 0 trong [../README.md](../README.md). PostgreSQL dev: Docker ở máy nhà, `embedded-postgres` ở máy công ty ([trien-khai.md §1](trien-khai.md#1-chạy-ở-máy-dev))
 - [x] `shared/core/money.ts`, `business-date.ts`, `api-error.ts` + unit test
 - [x] `server/utils/errors.ts` (`appError`) + `server/error.ts` (handler chung) + 404 JSON cho `/api/*` không tồn tại
 - [x] `GET /api/health` · CI ✅ · [ ] **Deploy lên Workers** (cần tài khoản Cloudflare) ([trien-khai.md §2](trien-khai.md#2-cloudflare)). CI ([§3.1](trien-khai.md#31-githubworkflowsciyml))

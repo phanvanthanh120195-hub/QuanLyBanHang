@@ -124,7 +124,7 @@
 | Biểu đồ | Chart.js (`vue-chartjs`) | |
 | Quét mã vạch | `@zxing/browser` | Dùng camera điện thoại |
 | Header bảo mật | `nuxt-security` | CSP, HSTS… cấu hình một chỗ |
-| Kiểm thử | **Vitest** (unit + integration với Testcontainers PostgreSQL), **Playwright** (E2E) | |
+| Kiểm thử | **Vitest** (unit + integration với PostgreSQL thật: Testcontainers ở máy nhà/CI, `embedded-postgres` ở máy không có Docker), **Playwright** (E2E) | |
 | Quản lý package | **pnpm** | Lockfile chặt, có tuỳ chọn chặn bản phát hành quá mới (8.3) |
 | CI/CD + sao lưu | GitHub Actions | |
 | Lưu bản sao lưu | Cloudflare R2 | Miễn phí 10 GB, có khoá chống xoá |
@@ -792,7 +792,7 @@ grant select on all tables in schema public to taphoa_backup;
 | Bản ngoại tuyến | Mỗi tuần tải 1 bản về máy ở nhà / USB |
 | Giữ bao lâu | 30 bản ngày gần nhất + 12 bản cuối tháng |
 | Cất khoá bí mật | In giấy cất két + lưu trong trình quản lý mật khẩu. **Mất khoá = mất bản sao lưu** |
-| Diễn tập | Hằng tháng: tải 1 bản, giải mã, `pg_restore` vào PostgreSQL chạy Docker trên máy, chạy app ở local, so với báo cáo cuối ngày |
+| Diễn tập | Hằng tháng **ở máy nhà**: tải 1 bản, giải mã, `pg_restore` vào PostgreSQL chạy Docker trên máy, chạy app ở local, so với báo cáo cuối ngày |
 | Khi Supabase gặp sự cố hoặc đổi chính sách | Tạo project Supabase mới (hoặc bất kỳ PostgreSQL nào) → chạy migration → `pg_restore` → đổi chuỗi kết nối trong Hyperdrive → tạo lại tài khoản. Mục tiêu **dưới 2 giờ**, viết sẵn checklist trong `docs/khoi-phuc.md` |
 
 ---
@@ -901,10 +901,11 @@ ORDER BY i.BusinessDate;
 
 ### Giai đoạn 0: Chuẩn bị (1 tuần)
 
-- [ ] Cài Node.js LTS, pnpm, Git, Docker Desktop (chạy PostgreSQL cho test), VS Code (extension Vue – Official).
+- [ ] Cài Node.js LTS, pnpm, Git, VS Code (extension Vue – Official).
+- [ ] PostgreSQL ở máy: **máy nhà** cài Docker Desktop. **Máy công ty** (không có quyền admin) dùng `embedded-postgres`, không cần cài gì thêm ([BE/trien-khai.md §1](BE/trien-khai.md#1-chạy-ở-máy-dev)).
 - [ ] Tạo tài khoản **Cloudflare, Supabase (region Singapore), GitHub**, **bật 2FA cả 3**.
 - [x] `pnpm create nuxt`, cài Nuxt UI, Tailwind, Zod, `nuxt-security`, preset Cloudflare. Tạo `shared/core/money.ts` kèm test.
-- [ ] Repo private. `.gitignore` bỏ `.env*`, `*.dump`, `backups/`, `.wrangler/`, `node_modules/`.
+- [ ] Repo private. `.gitignore` bỏ `.env*`, `*.dump`, `backups/`, `.pgdata*/`, `.wrangler/`, `node_modules/`.
 - [ ] **Deploy trang "Hello" lên Workers ngay tuần này**, bật Cloudflare Access. Deploy sớm thì lỗi hạ tầng lộ ra sớm.
 - [ ] GitHub Actions: lint + typecheck + test mỗi lần push. Deploy khi merge vào `main`.
 - [ ] **Thu thập dữ liệu thật:** danh sách sản phẩm, giá bán, quy cách thùng/lốc, mã vạch. Nếu đang dùng KiotViet: xuất Excel danh sách hàng hoá.

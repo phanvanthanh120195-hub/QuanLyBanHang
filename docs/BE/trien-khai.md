@@ -2,6 +2,21 @@
 
 ## 1. Chạy ở máy (dev)
 
+### 1.0 Chọn cách chạy PostgreSQL theo máy
+
+Có 2 cách chạy PostgreSQL ở máy. Cả hai đều mở **cùng cổng `5432`, cùng user/mật khẩu, cùng tên DB**, nên chuỗi kết nối `postgres://postgres:dev@localhost:5432/taphoa` và mọi phần còn lại (Drizzle, `DATABASE_URL`, `localConnectionString` của Hyperdrive) **giống hệt nhau**. Chỉ khác lệnh bật DB.
+
+| Máy | Cách | Cần quyền admin? | Bật DB bằng |
+|---|---|---|---|
+| **Máy nhà** | Docker Desktop (§1.1) | Có (cài Docker + WSL 2 một lần) | `docker compose -f docker-compose.dev.yml up -d` |
+| **Máy công ty** | `embedded-postgres` (§1.2): file chạy PostgreSQL nằm trong `node_modules`, chạy bằng quyền user thường | **Không** | `pnpm db:embedded` (giữ cửa sổ terminal mở) |
+
+- Cả hai đều là **PostgreSQL 17 thật**, nên migration, role, GRANT/REVOKE, RLS, `FOR UPDATE`, nhiều kết nối song song đều chạy như trên Supabase. Đã thử trên máy công ty ngày 30/11/2026: khởi động OK, `taphoa_app` bị chặn `DELETE`/`UPDATE audit_logs`, 20 lệnh bán song song không trùng mã HD, tồn kho đúng.
+- Dữ liệu dev của 2 máy **tách riêng**, không đồng bộ (`.pgdata/` và `.pgdata-embedded/` đều nằm trong `.gitignore`). Dữ liệu mẫu nên tạo bằng script seed trong repo để máy nào cũng dựng lại được.
+- **Không bật cả hai cùng lúc** trên một máy (trùng cổng 5432).
+
+### 1.1 Máy nhà: Docker
+
 ```yaml
 # docker-compose.dev.yml — chỉ dùng ở máy, không deploy
 services:
@@ -22,6 +37,76 @@ pnpm dev                                                                        
 ```
 
 `scripts/dev-auth-stub.sql` tạo `auth.users(id uuid primary key, email text)`, các role `anon`, `authenticated` (để migration RLS chạy được) và vài tài khoản mẫu.
+
+### 1.2 Máy công ty (không có quyền admin): `embedded-postgres`
+
+**Cài (đã có trong Bước 0 của [../README.md](../README.md)):**
+
+```bash
+pnpm add -D embedded-postgres@17.9.0-beta.17 pg
+```
+
+- **Phải ghi rõ phiên bản `17.x`.** Không ghi thì pnpm lấy bản mới nhất (19 beta), lệch với Supabase. Chữ `beta` là cách đánh số của package, PostgreSQL bên trong là bản 17.9 chính thức.
+- pnpm mặc định **chặn script cài đặt** của gói chứa file PostgreSQL. Script này chỉ tạo lại symlink, không truy cập mạng (đã đọc). Cho phép đúng gói này trong `pnpm-workspace.yaml`:
+
+  ```yaml
+  # pnpm-workspace.yaml
+  allowBuilds:
+    '@embedded-postgres/windows-x64': true
+  ```
+
+  Ở máy nhà gói này vẫn được cài (là devDependency) nhưng không dùng tới, không ảnh hưởng gì.
+- **Giữ đường dẫn project ngắn** (vd `C:\Users\<user>\Desktop\QuanLyBanHang`). Đường dẫn quá dài sẽ vượt giới hạn 260 ký tự của Windows: pnpm không giải nén được hết file, `initdb` báo `extension "plpgsql" is not available`.
+
+**Script bật DB:**
+
+```js
+// scripts/dev-db.mjs — chỉ dùng ở máy dev, không deploy
+import EmbeddedPostgres from 'embedded-postgres'
+import pg from 'pg'
+import fs from 'node:fs'
+
+const dataDir = './.pgdata-embedded'
+const isNew = !fs.existsSync(dataDir)
+const db = new EmbeddedPostgres({
+  databaseDir: dataDir, user: 'postgres', password: 'dev', port: 5432,
+  persistent: true,                     // giữ dữ liệu giữa các lần chạy
+})
+
+if (isNew) await db.initialise()
+await db.start()
+if (isNew) {
+  await db.createDatabase('taphoa')
+  // Máy công ty không có psql cài sẵn → chạy dev-auth-stub.sql bằng node
+  const c = new pg.Client('postgres://postgres:dev@localhost:5432/taphoa')
+  await c.connect()
+  await c.query(fs.readFileSync('scripts/dev-auth-stub.sql', 'utf8'))
+  await c.end()
+}
+console.log('PostgreSQL 17 đang chạy: postgres://postgres:dev@localhost:5432/taphoa  (Ctrl+C để tắt)')
+
+const stop = async () => { await db.stop(); process.exit(0) }
+process.on('SIGINT', stop)
+process.on('SIGTERM', stop)
+```
+
+```jsonc
+// package.json
+"scripts": {
+  "db:embedded": "node scripts/dev-db.mjs",
+  "db:embedded:reset": "node -e \"require('fs').rmSync('.pgdata-embedded',{recursive:true,force:true})\""
+}
+```
+
+**Chạy:**
+
+```bash
+pnpm db:embedded            # terminal 1: giữ mở
+pnpm drizzle-kit migrate    # terminal 2
+pnpm dev                    # http://localhost:3000
+```
+
+Muốn làm lại DB từ đầu: tắt `db:embedded`, chạy `pnpm db:embedded:reset`, rồi bật lại.
 
 > Ở máy dev, đăng nhập có 2 cách: dùng một **project Supabase riêng cho dev** (khuyên dùng, cũng miễn phí), hoặc bật biến `DEV_FAKE_AUTH=true` để bỏ qua Supabase Auth. Biến này **phải** bị chặn khi build production (kiểm tra trong `nuxt.config.ts`).
 
@@ -189,6 +274,9 @@ docker compose -f docker-compose.dev.yml up -d
 pg_restore --no-owner -d postgres://postgres:dev@localhost:5440/taphoa_restore restore.dump
 # Chạy app trỏ vào taphoa_restore, so báo cáo cuối ngày với bản trên production
 ```
+
+- **Nên diễn tập ở máy nhà.** Khoá bí mật `age` không nên nằm trên máy công ty (xem [kế hoạch §8.4](../ke-hoach-trien-khai-tap-hoa.md#84-sao-lưu--khôi-phục)).
+- Nếu buộc phải làm trên máy không có Docker: khôi phục vào một **project Supabase tạo riêng để thử**. Lưu ý gói `embedded-postgres` **không kèm `pg_restore`/`pg_dump`/`psql`** (đã kiểm tra, thư mục `bin` chỉ có `pg_ctl`), nên không dùng nó để diễn tập khôi phục được.
 
 Quy trình khôi phục thật (khi Supabase gặp sự cố) viết riêng trong `docs/khoi-phuc.md`, theo [kế hoạch §8.4](../ke-hoach-trien-khai-tap-hoa.md#84-sao-lưu--khôi-phục).
 

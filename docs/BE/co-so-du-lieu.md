@@ -401,6 +401,7 @@ Migration là **file SQL thuần** trong `db/migrations/` (nguồn gốc duy nh�
 |---|---|
 | Thêm thay đổi cấu trúc | Tạo file mới `db/migrations/000N_ten.sql` (không sửa file đã chạy) |
 | Chạy trên DB ở máy (Docker, cổng 5440) | `pnpm db:migrate:local` (tự tạo schema `auth` giả như Supabase) |
+| Máy không có Docker / quyền admin | `embedded-postgres` — xem [trien-khai.md §1](trien-khai.md#1-chạy-ở-máy-dev). Đặt `MIGRATION_DATABASE_URL` trỏ vào DB đó rồi chạy `node scripts/migrate.ts --with-auth-stub` |
 | Chạy trên Supabase | `pnpm db:migrate` — dùng `MIGRATION_DATABASE_URL` (user `postgres`, session pooler). **Sao lưu trước khi chạy** |
 | Đặt mật khẩu role `taphoa_app` / `taphoa_backup` | `pnpm db:roles` — tự sinh, ghi vào `.env`, tự tạo `NUXT_DATABASE_URL`. Không in ra màn hình |
 | Đặt Chủ tiệm (1 lần) | `pnpm db:set-owner <uuid hoặc email>` |
