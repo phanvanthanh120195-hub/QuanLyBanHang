@@ -99,7 +99,7 @@
 | Tiêu chí | **Vue 3** | React | Angular |
 |---|---|---|---|
 | Độ dễ học | Dễ nhất. Template gần HTML, giống Blade | Trung bình. JSX, phải tự chọn nhiều thư viện đi kèm | Khó nhất: RxJS, DI, module, decorator |
-| Công cụ cho app này | Nuxt, Pinia, **PrimeVue** (bảng, form, dialog đầy đủ), PWA | Nhiều lựa chọn nhất nhưng phải tự ghép | Đầy đủ sẵn, nặng |
+| Công cụ cho app này | Nuxt, Pinia, **Nuxt UI** (bảng, form + Zod, modal, toast), PWA | Nhiều lựa chọn nhất nhưng phải tự ghép | Đầy đủ sẵn, nặng |
 | Dung lượng tải trên điện thoại | Nhỏ | Nhỏ–vừa | Lớn hơn |
 | Lượng code cho app nhiều form + bảng | Ít | Trung bình | Nhiều |
 | Hợp với | **Dự án 1 người, làm ngoài giờ** | Đội lớn, hoặc khi cần React để đi làm | Hệ thống doanh nghiệp |
@@ -112,7 +112,7 @@
 |---|---|---|
 | Ngôn ngữ | **TypeScript** (`strict: true`) | Một ngôn ngữ cho cả giao diện lẫn server |
 | Framework full-stack | **Nuxt 4**: giao diện chạy chế độ SPA (`ssr: false`), API viết trong `server/api/` | Một project duy nhất. Engine Nitro build được cho Cloudflare, Vercel hoặc Node, nên **đổi nơi host không phải viết lại** |
-| UI | **PrimeVue** (trang quản trị) + **Tailwind CSS** (màn hình bán hàng) | DataTable có sẵn lọc/sắp xếp/phân trang. Màn hình bán cần nút to, tự thiết kế |
+| UI | **Nuxt UI 4** (MIT) + **Tailwind CSS 4** (màn hình bán hàng tự thiết kế) | Làm riêng cho Nuxt, form kiểm tra bằng Zod có sẵn. *Ban đầu chọn PrimeVue, đổi ở M0 vì PrimeVue 5 chuyển sang giấy phép thương mại cần key* |
 | State | Pinia | |
 | PWA | `@vite-pwa/nuxt` | Cài ra màn hình chính, mở như app |
 | Kiểm tra dữ liệu vào | **Zod**, một schema dùng chung cho form (client) và API (server) | Quy tắc viết 1 lần, server luôn kiểm tra lại |
@@ -180,7 +180,7 @@ taphoa/
 ├─ shared/
 │  ├─ core/                      ← money.ts, giá vốn, quy tắc tiền & kho (hàm thuần, không đụng DB)
 │  └─ schemas/                   ← Zod dùng chung cho client và server
-├─ drizzle/                      ← migration SQL (kể cả CHECK, GRANT/REVOKE, RLS)
+├─ db/migrations/               ← migration SQL (kể cả CHECK, GRANT/REVOKE, RLS)
 ├─ tests/  unit/  integration/  e2e/
 ├─ wrangler.toml                 ← cấu hình Workers + Hyperdrive (KHÔNG chứa bí mật)
 └─ .github/workflows/  ci.yml  backup.yml
@@ -745,7 +745,7 @@ grant select on all tables in schema public to taphoa_backup;
 
 - Ràng buộc `CHECK`: tiền ≥ 0, `quantity > 0`, `cash_amount + transfer_amount + debt_amount = total`.
 - Hoá đơn vẫn cần `UPDATE` để chuyển sang *Đã huỷ*. Service chỉ cho đổi `status` và các cột `cancel_*`, có test kiểm tra.
-- Các lệnh trên nằm trong **migration** (thư mục `drizzle/`), không gõ tay trên dashboard. Nhờ vậy dựng lại DB mới là có đủ quyền như cũ.
+- Các lệnh trên nằm trong **migration** (thư mục `db/migrations/`), không gõ tay trên dashboard. Nhờ vậy dựng lại DB mới là có đủ quyền như cũ.
 
 ### 8.3 Checklist cấu hình
 
@@ -903,7 +903,7 @@ ORDER BY i.BusinessDate;
 
 - [ ] Cài Node.js LTS, pnpm, Git, Docker Desktop (chạy PostgreSQL cho test), VS Code (extension Vue – Official).
 - [ ] Tạo tài khoản **Cloudflare, Supabase (region Singapore), GitHub**, **bật 2FA cả 3**.
-- [ ] `pnpm create nuxt`, cài PrimeVue, Tailwind, Drizzle, Zod, `nuxt-security`, preset Cloudflare. Tạo `shared/core/money.ts` kèm test.
+- [x] `pnpm create nuxt`, cài Nuxt UI, Tailwind, Zod, `nuxt-security`, preset Cloudflare. Tạo `shared/core/money.ts` kèm test.
 - [ ] Repo private. `.gitignore` bỏ `.env*`, `*.dump`, `backups/`, `.wrangler/`, `node_modules/`.
 - [ ] **Deploy trang "Hello" lên Workers ngay tuần này**, bật Cloudflare Access. Deploy sớm thì lỗi hạ tầng lộ ra sớm.
 - [ ] GitHub Actions: lint + typecheck + test mỗi lần push. Deploy khi merge vào `main`.

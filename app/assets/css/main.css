@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme {
+  --color-brand-50: #f0f9ff;
+  --color-brand-100: #e0f2fe;
+  --color-brand-600: #0284c7;
+  --color-brand-700: #0369a1;
+  --color-brand-800: #075985;
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-white text-slate-900 antialiased;
+  }
+  /* Ô nhập ≥ 16px để iPhone không tự phóng to khi chạm (FE/pwa-giao-dien.md §2.1) */
+  input, select, textarea {
+    font-size: 16px;
+  }
+}
+
+/* ===== Giao diện kính mờ (glassmorphism) cho trang quản trị & đăng nhập ===== */
+@layer components {
+  /* Nền gradient xanh — cố định khi cuộn */
+  .app-bg {
+    position: relative;
+    isolation: isolate;
+  }
+  .app-bg::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(1100px 620px at 8% -12%, rgb(56 189 248 / 0.55) 0%, transparent 60%),
+      radial-gradient(900px 600px at 105% 5%, rgb(103 232 249 / 0.45) 0%, transparent 55%),
+      radial-gradient(800px 700px at 60% 120%, rgb(14 165 233 / 0.35) 0%, transparent 60%),
+      linear-gradient(135deg, #0b3b5c 0%, #0e6a8a 45%, #0b5d8f 100%);
+  }
+  /* Kính tối đậm hơn: thanh menu dưới trên điện thoại (nằm đè lên nội dung sáng) */
+  .glass-nav {
+    @apply border border-white/15 bg-slate-900/75 backdrop-blur-xl shadow-[0_10px_30px_rgba(2,20,40,0.35)];
+  }
+  /* Kính tối: menu trái (chữ trắng) */
+  .glass-dark {
+    @apply border border-white/15 bg-white/10 backdrop-blur-xl;
+  }
+  /* Kính sáng lớn: khung nội dung chính (chữ tối) */
+  .glass-panel {
+    @apply border border-white/50 bg-white/45 backdrop-blur-2xl shadow-[0_20px_60px_rgba(2,32,56,0.18)];
+  }
+  /* Kính sáng nhỏ: thẻ bên trong khung chính */
+  .glass-card {
+    @apply rounded-3xl border border-white/70 bg-white/55 backdrop-blur-xl shadow-[0_8px_30px_rgba(2,40,70,0.08)];
+  }
+}
+
+@layer utilities {
+  /* Số tiền: chữ số đều nhau để căn cột */
+  .money {
+    font-variant-numeric: tabular-nums;
+  }
+}

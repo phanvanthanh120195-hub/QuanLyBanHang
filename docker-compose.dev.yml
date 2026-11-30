@@ -1,0 +1,21 @@
+# PostgreSQL cho máy dev — KHÔNG dùng cho production (production dùng Supabase).
+# Chạy:  docker compose -f docker-compose.dev.yml up -d
+# BE/trien-khai.md §1
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: taphoa
+    ports:
+      - "127.0.0.1:5440:5432"   # cổng 5440: các cổng 5432–5436 đã có PostgreSQL/dự án khác dùng
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d taphoa"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

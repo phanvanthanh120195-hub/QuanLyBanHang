@@ -1,0 +1,4 @@
+# Cố định xuống dòng LF cho mọi file văn bản (tránh lẫn CRLF trên Windows)
+* text=auto eol=lf
+*.png binary
+*.ico binary

@@ -1,0 +1,63 @@
+# CI: kiểm tra mỗi lần push / pull request (BE/trien-khai.md §3.1)
+# Job deploy lên Cloudflare sẽ thêm khi đã có CLOUDFLARE_API_TOKEN (cuối M0)
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4          # đọc phiên bản từ "packageManager" trong package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: pnpm
+
+      - name: Cài package (đúng lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Quét lỗ hổng (fail nếu có mức High trở lên)
+        run: pnpm audit --audit-level high
+
+      - name: Kiểm tra kiểu TypeScript
+        run: pnpm typecheck
+
+      - name: Unit test
+        run: pnpm test:unit
+
+      - name: Build (Cloudflare Workers)
+        run: pnpm build
+
+      - name: Kiểm tra bản build không chứa bí mật
+        run: |
+          if grep -rEl "service_role|postgres://|sb_secret_" .output/public; then
+            echo "::error::Bản build giao diện chứa chuỗi bí mật"; exit 1
+          fi
+
+      - name: Cài trình duyệt cho E2E
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: E2E (Playwright + wrangler dev)
+        run: pnpm test:e2e
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: test-results/
+          retention-days: 7

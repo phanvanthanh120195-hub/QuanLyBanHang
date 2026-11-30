@@ -383,15 +383,20 @@ insert into categories (name, sort_order) values
   ('Trà - Cà phê', 5), ('Nước tăng lực', 6), ('Khác', 99);
 ```
 
-## 7. Cách chạy migration
+## 7. Cách chạy migration (✅ làm ở M1)
 
-| Việc | Cách làm |
+Migration là **file SQL thuần** trong `db/migrations/` (nguồn gốc duy nhất). Drizzle chỉ dùng để đọc ngược cấu trúc ra TypeScript.
+
+| Việc | Lệnh |
 |---|---|
-| Định nghĩa bảng | `server/db/schema.ts` (Drizzle), khớp với DDL ở trên. Dùng `check()` của Drizzle cho ràng buộc |
-| Sinh migration | `pnpm drizzle-kit generate` → file SQL trong `drizzle/` |
-| Phần Drizzle không sinh được (trigger, role, RLS, GRANT) | `pnpm drizzle-kit generate --custom --name=roles_rls` rồi dán SQL ở §4–§6 vào |
-| Chạy migration | `pnpm drizzle-kit migrate` với `MIGRATION_DATABASE_URL` (user `postgres`). **Sao lưu trước khi chạy** |
-| Dev ở máy | PostgreSQL trong Docker. Tạo sẵn schema `auth` giả với bảng `auth.users(id uuid primary key, email text)` để khoá ngoại chạy được |
+| Thêm thay đổi cấu trúc | Tạo file mới `db/migrations/000N_ten.sql` (không sửa file đã chạy) |
+| Chạy trên DB ở máy (Docker, cổng 5440) | `pnpm db:migrate:local` (tự tạo schema `auth` giả như Supabase) |
+| Chạy trên Supabase | `pnpm db:migrate` — dùng `MIGRATION_DATABASE_URL` (user `postgres`, session pooler). **Sao lưu trước khi chạy** |
+| Đặt mật khẩu role `taphoa_app` / `taphoa_backup` | `pnpm db:roles` — tự sinh, ghi vào `.env`, tự tạo `NUXT_DATABASE_URL`. Không in ra màn hình |
+| Đặt Chủ tiệm (1 lần) | `pnpm db:set-owner <uuid hoặc email>` |
+| Cập nhật kiểu TypeScript | `pnpm db:pull` → `server/db/generated/schema.ts` (sinh tự động, không sửa tay) |
+
+Migration đã chạy được ghi trong bảng `ops.migrations` (schema riêng, app không thấy). Mỗi file chạy trong 1 transaction, lỗi thì rollback file đó.
 
 Ví dụ một bảng trong Drizzle:
 

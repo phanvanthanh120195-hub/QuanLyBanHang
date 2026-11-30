@@ -18,7 +18,7 @@
 | Lớp | Chọn |
 |---|---|
 | Framework | Nuxt 4 (Vue 3, `<script setup lang="ts">`), chế độ SPA |
-| UI | PrimeVue (preset Aura) cho trang quản trị · Tailwind CSS cho màn hình bán hàng |
+| UI | **Nuxt UI 4** (MIT, dựng trên Tailwind 4 + Reka UI) · Tailwind tự thiết kế cho màn hình bán hàng · icon Lucide |
 | State | Pinia (+ `pinia-plugin-persistedstate` riêng cho giỏ hàng) |
 | Kiểm tra form | Zod, dùng chung schema trong `shared/schemas` với BE |
 | Biểu đồ | Chart.js (`vue-chartjs`) [GĐ2] |
@@ -35,13 +35,13 @@ Mỗi mốc nên làm BE trước. Nếu muốn làm giao diện trước, tạo
 Mỗi bước làm **sau** bước BE tương ứng ([../BE/README.md](../BE/README.md#thứ-tự-triển-khai-be)).
 
 ### M0: Khung
-- [ ] Layout `blank`, `pos`, `admin` · trang `/login` tĩnh · Tailwind + PrimeVue chạy được
-- [ ] `utils/format.ts`, `utils/text.ts` + test
+- [x] Layout `blank`, `pos`, `admin` · trang `/login` tĩnh · Tailwind + Nuxt UI chạy được ✅
+- [x] `utils/format.ts`, `utils/text.ts` + test · E2E kiểm tra nhanh (Playwright)
 
 ### M1: Đăng nhập & phân quyền
-- [ ] `stores/auth`, `composables/useApi` (refresh khi 401, xử lý lỗi chung) ([kien-truc.md §3](kien-truc.md#3-gọi-api-appcomposablesuseapits))
-- [ ] Trang `/login` gọi API thật · `middleware/auth.global.ts` · `/forbidden`
-- [ ] Menu admin theo vai trò · trang `/admin/users`
+- [x] `stores/auth`, `composables/useApi` (refresh khi 401, xử lý lỗi chung) ([kien-truc.md §3](kien-truc.md#3-gọi-api-appcomposablesuseapits))
+- [x] Trang `/login` gọi API thật · `middleware/auth.global.ts` · `/forbidden`
+- [x] Menu admin theo vai trò · trang `/admin/users`
 
 ### M2: Hàng hoá
 - [ ] `MoneyInput`, `ConfirmDialog`, `EmptyState`

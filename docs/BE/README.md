@@ -1,6 +1,6 @@
 # Backend (BE)
 
-> **Phạm vi:** thư mục `server/` (API chạy trên Cloudflare Workers), `shared/core` (quy tắc tiền & kho), `drizzle/` (migration), cùng hạ tầng và sao lưu.
+> **Phạm vi:** thư mục `server/` (API chạy trên Cloudflare Workers), `shared/core` (quy tắc tiền & kho), `db/migrations/` (migration SQL), `scripts/` (lệnh quản trị DB), cùng hạ tầng và sao lưu.
 > **Không thuộc phạm vi:** giao diện, xem [../FE/README.md](../FE/README.md).
 
 ## Tài liệu
@@ -51,17 +51,17 @@ shared/
 Mỗi bước: **viết test → code → test xanh → cập nhật checklist.**
 
 ### M0: Nền tảng
-- [ ] Bước 0 trong [../README.md](../README.md). PostgreSQL dev bằng Docker ([trien-khai.md §1](trien-khai.md#1-chạy-ở-máy-dev))
-- [ ] `shared/core/money.ts`, `business-date.ts` + unit test
-- [ ] `server/utils/errors.ts` (`AppError`, handler chung đổi lỗi sang HTTP)
-- [ ] `GET /api/health`. Deploy lên Workers ([trien-khai.md §2](trien-khai.md#2-cloudflare)). CI ([§3.1](trien-khai.md#31-githubworkflowsciyml))
+- [x] Bước 0 trong [../README.md](../README.md). PostgreSQL dev bằng Docker ([trien-khai.md §1](trien-khai.md#1-chạy-ở-máy-dev))
+- [x] `shared/core/money.ts`, `business-date.ts`, `api-error.ts` + unit test
+- [x] `server/utils/errors.ts` (`appError`) + `server/error.ts` (handler chung) + 404 JSON cho `/api/*` không tồn tại
+- [x] `GET /api/health` · CI ✅ · [ ] **Deploy lên Workers** (cần tài khoản Cloudflare) ([trien-khai.md §2](trien-khai.md#2-cloudflare)). CI ([§3.1](trien-khai.md#31-githubworkflowsciyml))
 
 ### M1: Đăng nhập & phân quyền
-- [ ] Migration 0001–0005 ([co-so-du-lieu.md](co-so-du-lieu.md)). Tắt Data API trên Supabase
-- [ ] `server/middleware/auth.ts`, `utils/authz.ts` ([bao-mat.md §2](bao-mat.md#2-middleware-xác-thực-servermiddlewareauthts))
-- [ ] `/api/auth/login`, `logout`, `refresh`, `me`. `/api/users` (GET, PATCH)
-- [ ] `audit_logs` cho đăng nhập
-- [ ] Test: ma trận quyền khung, role DB ([kiem-thu.md §2.2](kiem-thu.md#22-phân-quyền--bảo-mật))
+- [x] Migration 0001–0005 ([co-so-du-lieu.md](co-so-du-lieu.md)) — đã chạy trên Supabase 30/11/2026 · [ ] Tắt Data API trên Supabase
+- [x] `server/middleware/auth.ts`, `utils/authz.ts` ([bao-mat.md §2](bao-mat.md#2-middleware-xác-thực-servermiddlewareauthts))
+- [x] `/api/auth/login`, `logout`, `refresh`, `me`. `/api/users` (GET, PATCH)
+- [x] `audit_logs` cho đăng nhập
+- [x] Test role DB (15 test, Testcontainers) · E2E chặn khi chưa đăng nhập · [ ] ma trận quyền theo vai trò (cần token thật) ([kiem-thu.md §2.2](kiem-thu.md#22-phân-quyền--bảo-mật))
 
 ### M2: Hàng hoá
 - [ ] `/api/categories`, `/api/products` (+ `units`, `price_history`, khoá lạc quan `version`)

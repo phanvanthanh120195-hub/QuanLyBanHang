@@ -1,0 +1,55 @@
+{
+  "name": "taphoa",
+  "type": "module",
+  "private": true,
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=22.21.0"
+  },
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "wrangler dev",
+    "postinstall": "nuxt prepare",
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:watch": "vitest --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "db:up": "docker compose -f docker-compose.dev.yml up -d",
+    "db:down": "docker compose -f docker-compose.dev.yml down",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
+    "db:migrate:local": "node --env-file-if-exists=.env.local-db scripts/migrate.ts --with-auth-stub",
+    "db:pull": "node scripts/db-pull.ts",
+    "db:roles":"node --env-file-if-exists=.env scripts/db-roles.ts",
+    "db:set-owner": "node --env-file-if-exists=.env scripts/set-owner.ts",
+    "deploy": "nuxt build && wrangler deploy"
+  },
+  "dependencies": {
+    "@iconify-json/lucide": "^1.2.161",
+    "@nuxt/ui": "^4.13.1",
+    "@pinia/nuxt": "^1.0.3",
+    "@supabase/supabase-js": "^2.119.2",
+    "drizzle-orm": "^0.45.4",
+    "jose": "^6.2.18",
+    "nuxt": "^4.7.0",
+    "pinia": "^4.1.0",
+    "pinia-plugin-persistedstate": "^4.7.1",
+    "postgres": "^4.1.1",
+    "vue": "^3.5.46",
+    "vue-router": "^5.5.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@testcontainers/postgresql": "^12.2.2",
+    "drizzle-kit": "^0.31.11",
+    "nuxt-security": "^2.7.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.3.14",
+    "wrangler": "^4.169.1"
+  }
+}

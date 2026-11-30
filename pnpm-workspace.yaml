@@ -1,0 +1,7 @@
+# Bảo mật chuỗi cung ứng: không cài bản npm vừa phát hành chưa đủ 1 ngày (1440 phút)
+minimumReleaseAge: 1440
+
+# pnpm 10 chặn script cài đặt mặc định — chỉ cho phép các gói cần thiết
+onlyBuiltDependencies:
+  - esbuild
+  - workerd

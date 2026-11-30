@@ -23,7 +23,7 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql'
 export async function setup() {
   const pg = await new PostgreSqlContainer('postgres:17').start()
-  // 1. chạy scripts/dev-auth-stub.sql  2. chạy toàn bộ migration trong drizzle/
+  // 1. chạy db/dev/auth-stub.sql  2. chạy toàn bộ migration trong db/migrations (scripts/migrate.ts)
   // 3. tạo sẵn 1 owner + 1 seller  4. test kết nối bằng user taphoa_app (KHÔNG dùng postgres)
   process.env.TEST_DATABASE_URL = pg.getConnectionUri()
   return () => pg.stop()

@@ -10,14 +10,14 @@ services:
     environment:
       POSTGRES_PASSWORD: dev
       POSTGRES_DB: taphoa
-    ports: ["127.0.0.1:5432:5432"]       # chỉ mở cho máy mình
+    ports: ["127.0.0.1:5440:5432"]       # chỉ mở cho máy mình; cổng 5440 tránh trùng dự án khác
     volumes: ["./.pgdata:/var/lib/postgresql/data"]
 ```
 
 ```bash
 docker compose -f docker-compose.dev.yml up -d
-psql postgres://postgres:dev@localhost:5432/taphoa -f scripts/dev-auth-stub.sql   # tạo schema auth giả
-pnpm drizzle-kit migrate
+psql postgres://postgres:dev@localhost:5440/taphoa -f scripts/dev-auth-stub.sql   # tạo schema auth giả
+pnpm db:migrate:local
 pnpm dev                                                                         # http://localhost:3000
 ```
 
@@ -75,7 +75,7 @@ binding = "ASSETS"
 [[hyperdrive]]
 binding = "HYPERDRIVE"
 id = "<hyperdrive-id>"
-localConnectionString = "postgres://postgres:dev@localhost:5432/taphoa"
+localConnectionString = "postgres://postgres:dev@localhost:5440/taphoa"
 
 [vars]
 APP_ORIGIN = "https://taphoa.example.com"
@@ -127,7 +127,7 @@ jobs:
         env: { BACKUP_DATABASE_URL: "${{ secrets.BACKUP_DATABASE_URL }}", AGE_PUBLIC_KEY: "${{ secrets.AGE_PUBLIC_KEY }}",
                R2_ENDPOINT: "${{ secrets.R2_ENDPOINT }}", AWS_ACCESS_KEY_ID: "${{ secrets.R2_ACCESS_KEY_ID }}",
                AWS_SECRET_ACCESS_KEY: "${{ secrets.R2_SECRET_ACCESS_KEY }}" }
-      - run: pnpm drizzle-kit migrate
+      - run: pnpm db:migrate
         env: { MIGRATION_DATABASE_URL: "${{ secrets.MIGRATION_DATABASE_URL }}" }
       - run: pnpm build && npx wrangler deploy
         env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}" }
@@ -186,7 +186,7 @@ echo "OK $file"
 aws s3 cp s3://taphoa-backups/daily/<file> . --endpoint-url "$R2_ENDPOINT"
 age -d -i ~/khoa-bi-mat.txt <file> > restore.dump
 docker compose -f docker-compose.dev.yml up -d
-pg_restore --no-owner -d postgres://postgres:dev@localhost:5432/taphoa_restore restore.dump
+pg_restore --no-owner -d postgres://postgres:dev@localhost:5440/taphoa_restore restore.dump
 # Chạy app trỏ vào taphoa_restore, so báo cáo cuối ngày với bản trên production
 ```
 

@@ -57,8 +57,8 @@ pwa: {
 
 ### 2.3 Giao diện (theme)
 
-- PrimeVue preset **Aura**, màu chủ đạo teal/xanh ngọc (`#0f766e`), dễ đọc dưới ánh sáng mạnh.
-- Màn hình bán hàng dùng Tailwind tự thiết kế để có nút to, không phụ thuộc kích thước mặc định của PrimeVue.
+- **Giao diện kính mờ** (trang quản trị, đăng nhập): nền gradient xanh, thẻ kính (`.glass-dark`, `.glass-panel`, `.glass-card`, `.glass-nav` trong `main.css`). Nuxt UI `primary: sky`, `neutral: slate`. Màn hình bán hàng giữ nền trắng để tương phản tối đa ở quầy.
+- Màn hình bán hàng dùng Tailwind tự thiết kế để có nút to, không phụ thuộc kích thước mặc định của Nuxt UI.
 - Chế độ tối: không cần ở GĐ1.
 
 ## 3. Checklist bảo mật phía FE

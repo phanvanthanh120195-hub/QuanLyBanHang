@@ -22,47 +22,42 @@ taphoa/
 ├─ app/       ← FE: chạy trên trình duyệt              → docs/FE
 ├─ server/    ← BE: chạy trên Cloudflare Workers       → docs/BE
 ├─ shared/    ← dùng chung: money.ts, schema Zod       → mô tả trong docs/BE/nghiep-vu.md
-└─ drizzle/   ← migration cơ sở dữ liệu                → docs/BE/co-so-du-lieu.md
+└─ db/        ← migration SQL cơ sở dữ liệu            → docs/BE/co-so-du-lieu.md
 ```
 
 Quy tắc: code trong `app/` **không bao giờ** import từ `server/`. Cả hai được import từ `shared/`.
 
 ---
 
-## Bước 0: Khởi tạo project (làm 1 lần, dùng chung cho BE và FE)
+## Bước 0: Khởi tạo project (✅ đã làm ở M0)
+
+Project đã được khởi tạo ở thư mục gốc repo. Cách chạy: [../README.md](../README.md). Những điểm khác so với kế hoạch ban đầu:
+
+| Mục | Kế hoạch | Thực tế (M0, 30/11/2026) | Lý do |
+|---|---|---|---|
+| Node.js | LTS | **Node 26 LTS** | Nuxt 4.7 yêu cầu Node `^22.21` / `^24.11` / `>=26` |
+| Thư viện giao diện | PrimeVue | **Nuxt UI 4** (MIT) | PrimeVue 5 chuyển sang giấy phép thương mại "PrimeUI": phải đăng ký key, gia hạn hằng năm, thiếu key thì hiện badge đỏ |
+| Tailwind | `@nuxtjs/tailwindcss` | Tailwind 4, **Nuxt UI tự tích hợp** | |
+| Icon | – | `@nuxt/icon` + `@iconify-json/lucide`, **đóng gói sẵn** | CSP chỉ cho gọi về chính domain |
+| TypeScript | – | **6.x** | `vue-tsc` chưa hỗ trợ TypeScript 7 |
+| PostgreSQL dev | cổng 5432 | **cổng 5440** | Máy dev đã có PostgreSQL/dự án khác chiếm 5432–5436 |
+
+Package cài theo từng mốc (không cài trước những gì chưa dùng):
 
 ```bash
-# 1. Tạo project
-pnpm create nuxt@latest taphoa
-cd taphoa
+# M0 (đã cài)
+pnpm add nuxt vue vue-router @nuxt/ui @iconify-json/lucide pinia @pinia/nuxt pinia-plugin-persistedstate zod
+pnpm add -D tailwindcss typescript@^6 vue-tsc vitest @playwright/test wrangler nuxt-security
 
-# 2. Giao diện
-pnpm add primevue @primevue/themes @primevue/nuxt-module
-pnpm add -D @nuxtjs/tailwindcss
-pnpm add pinia @pinia/nuxt pinia-plugin-persistedstate
+# M1
+pnpm add drizzle-orm postgres jose @supabase/supabase-js
+pnpm add -D drizzle-kit @testcontainers/postgresql
+
+# M5
 pnpm add -D @vite-pwa/nuxt
-
-# 3. Server + DB + kiểm tra dữ liệu
-pnpm add drizzle-orm postgres zod jose @supabase/supabase-js
-pnpm add -D drizzle-kit wrangler nuxt-security
-
-# 4. Kiểm thử
-pnpm add -D vitest @vue/test-utils @nuxt/test-utils @testcontainers/postgresql @playwright/test
 ```
 
-Cấu hình `nuxt.config.ts` tối thiểu:
-
-```ts
-export default defineNuxtConfig({
-  ssr: false,                                   // SPA: tiết kiệm CPU trên Workers
-  nitro: { preset: 'cloudflare_module' },       // đổi preset là chuyển được host khác
-  modules: ['@primevue/nuxt-module', '@nuxtjs/tailwindcss', '@pinia/nuxt',
-            'pinia-plugin-persistedstate/nuxt', '@vite-pwa/nuxt', 'nuxt-security'],
-  typescript: { strict: true, typeCheck: true },
-})
-```
-
-> Tên package và tuỳ chọn ở trên đúng tại thời điểm viết. Nếu lệnh cài báo lỗi, xem lại tài liệu chính thức của từng thư viện.
+`pnpm-workspace.yaml` đặt `minimumReleaseAge: 1440` (không cài bản phát hành chưa đủ 1 ngày) và `onlyBuiltDependencies` (chỉ cho `esbuild`, `workerd` chạy script lúc cài).
 
 ---
 

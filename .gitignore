@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+.dev.vars
 *.dump
 *.dump.age
 backups/
@@ -11,8 +12,18 @@ backups/
 node_modules/
 .output/
 .nuxt/
+.nitro/
+.cache/
+.data/
 .wrangler/
 dist/
 coverage/
 playwright-report/
 test-results/
+logs/
+*.log
+
+# Editor / OS
+.DS_Store
+.idea/
+.fleet/

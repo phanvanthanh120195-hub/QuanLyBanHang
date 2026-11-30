@@ -1,6 +1,6 @@
 # Các trang quản trị (`/admin/*`)
 
-> Dùng **PrimeVue** (`DataTable`, `InputText`, `InputNumber`, `Select`, `AutoComplete`, `Dialog`, `Toast`).
+> Dùng **Nuxt UI** (`UTable`, `UInput`, `UInputNumber`, `USelect`, `UInputMenu`, `UModal`, `useToast`, `UForm` + Zod).
 > Mọi form kiểm tra bằng **schema Zod trong `shared/schemas`**, cùng schema với BE. Lỗi từ server (`VALIDATION_ERROR.details`) hiện ở đúng ô nhập.
 > Chỉ Chủ vào được, trừ khi có ghi chú khác.
 
@@ -8,7 +8,7 @@
 
 | Loại trang | Thành phần |
 |---|---|
-| **Danh sách** | Thanh lọc phía trên · `DataTable` phân trang **phía server** (`lazy`) · nút "Thêm" · trạng thái đang tải / trống / lỗi |
+| **Danh sách** | Thanh lọc phía trên · `UTable` + `UPagination`, phân trang **phía server** · nút "Thêm" · trạng thái đang tải / trống / lỗi |
 | **Form** | Nút Lưu bị khoá khi đang gửi · gửi `version` khi sửa · nhận `409 VERSION_CONFLICT` thì báo "Có người vừa sửa, tải lại?" · rời trang khi chưa lưu thì hỏi xác nhận |
 | **Thao tác nguy hiểm** (huỷ chứng từ, khoá tài khoản) | `ConfirmDialog` + ô lý do bắt buộc (5–500 ký tự) · nút màu đỏ |
 | **Điện thoại** | Bảng đổi thành dạng thẻ (mỗi dòng 1 thẻ). Menu chuyển xuống thanh dưới |
@@ -83,7 +83,7 @@ Nhà cung cấp: [Đại lý Minh Phát ▾]          Ngày nhận: [29/11/2026]
 [Lưu phiếu nhập]
 ```
 
-- Ô sản phẩm: `AutoComplete` tìm theo tên/mã, hoặc quét mã vạch (mã thùng thì tự chọn đơn vị thùng).
+- Ô sản phẩm: `UInputMenu` tìm theo tên/mã, hoặc quét mã vạch (mã thùng thì tự chọn đơn vị thùng).
 - Đơn vị mặc định: đơn vị lớn nhất (thường là thùng). Đổi được.
 - Gợi ý giá nhập = giá nhập lần trước của món đó (nếu có).
 - Cột "Hạn dùng" chỉ hiện với sản phẩm `trackExpiry`.
