@@ -64,26 +64,26 @@ Mỗi bước: **viết test → code → test xanh → cập nhật checklist.*
 - [x] Test role DB (15 test, Testcontainers) · E2E chặn khi chưa đăng nhập · [ ] ma trận quyền theo vai trò (cần token thật) ([kiem-thu.md §2.2](kiem-thu.md#22-phân-quyền--bảo-mật))
 
 ### M2: Hàng hoá
-- [ ] `/api/categories`, `/api/products` (+ `units`, `price_history`, khoá lạc quan `version`)
-- [ ] Ẩn `costPrice` với người bán. Kiểm tra mã vạch không trùng giữa 2 bảng
-- [ ] `/api/products/import` (tối đa 200 dòng/lần, trả lỗi theo từng dòng)
-- [ ] `/api/pos/catalog`
+- [x] `/api/categories`, `/api/products` (+ `units`, `price_history`, khoá lạc quan `version`) — `server/services/catalog.ts`
+- [x] Ẩn `costPrice` với người bán. Kiểm tra mã vạch không trùng giữa 2 bảng
+- [x] `/api/products/import` (tối đa 200 dòng/lần, savepoint từng dòng, trả lỗi theo từng dòng)
+- [x] `/api/pos/catalog` · 9 test tích hợp (`tests/integration/catalog.test.ts`)
 
 ### M3: Nhập hàng
-- [ ] `shared/core/cost.ts` + test
-- [ ] `services/purchase.ts`: tạo, huỷ ([nghiep-vu.md §3](nghiep-vu.md#3-nhập-hàng--giá-vốn-bình-quân)). `/api/suppliers`, `/api/purchases`
-- [ ] Integration test nhập hàng
+- [x] `shared/core/cost.ts` + test · `shared/core/enums.ts` (mã trạng thái dùng chung)
+- [x] `services/purchase.ts`: tạo, huỷ ([nghiep-vu.md §3](nghiep-vu.md#3-nhập-hàng--giá-vốn-bình-quân)). `/api/suppliers`, `/api/purchases`
+- [x] Integration test nhập hàng (7 test: giá vốn BQ, gộp dòng, rollback, huỷ, lọc ngày giờ VN, quyền DB)
 
 ### M4: Bán hàng
-- [ ] `shared/core/pricing.ts` + test
-- [ ] `services/sale.ts`: `createSale`, `cancelSale` ([nghiep-vu.md §2](nghiep-vu.md#2-bán-hàng))
-- [ ] `/api/sales` (POST, GET, GET :id, cancel)
-- [ ] Integration test: chống trùng, đồng thời, PRICE_CHANGED, huỷ
+- [x] `shared/core/pricing.ts` + test (kèm `quickCashOptions`, `changeDue`)
+- [x] `services/sale.ts`: `createSale`, `cancelSale` ([nghiep-vu.md §2](nghiep-vu.md#2-bán-hàng))
+- [x] `/api/sales` (POST, GET, GET :id, cancel) — huỷ: Chủ (MFA thêm ở GĐ2)
+- [x] Integration test: chống trùng (cả song song), 20 đơn đồng thời, PRICE_CHANGED, huỷ, quyền xem (12 test)
 
 ### M5: Báo cáo & vận hành
-- [ ] `/api/reports/end-of-day`
-- [ ] Job sao lưu + **diễn tập khôi phục** ([trien-khai.md §3.2–3.3](trien-khai.md#32-githubworkflowsbackupyml-sao-lưu-hằng-đêm))
-- [ ] Giám sát uptime ([trien-khai.md §4](trien-khai.md#4-giám-sát))
+- [x] `/api/reports/end-of-day` (+ theo giờ, bán chạy, nhập hàng trong ngày) · `/api/settings` GET/PUT · 6 test tích hợp
+- [x] Job sao lưu (`scripts/backup.sh`, `.github/workflows/backup.yml`) · [ ] **chưa chạy thật** (cần R2 + khoá age + GitHub secrets — xem `docs/khoi-phuc.md`) · [ ] **diễn tập khôi phục** ([trien-khai.md §3.2–3.3](trien-khai.md#32-githubworkflowsbackupyml-sao-lưu-hằng-đêm))
+- [ ] Giám sát uptime (làm khi deploy) ([trien-khai.md §4](trien-khai.md#4-giám-sát))
 - [ ] Kiểm tra bảo mật sau deploy ([kiem-thu.md §4](kiem-thu.md#4-sau-khi-deploy))
 
 ### GĐ2

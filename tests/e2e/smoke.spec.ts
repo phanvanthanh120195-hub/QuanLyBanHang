@@ -23,7 +23,7 @@ test.afterEach(async ({ page }) => {
 })
 
 test.describe('chưa đăng nhập', () => {
-  for (const path of ['/', '/admin', '/admin/users', '/pos']) {
+  for (const path of ['/', '/admin', '/admin/users', '/admin/products', '/admin/products/new', '/admin/categories', '/admin/purchases', '/admin/purchases/new', '/admin/suppliers', '/admin/sales', '/pos', '/pos/history']) {
     test(`${path} chuyển về trang đăng nhập`, async ({ page }) => {
       await page.goto(path)
       await expect(page).toHaveURL(/\/login/)
@@ -34,7 +34,7 @@ test.describe('chưa đăng nhập', () => {
   test('form đăng nhập kiểm tra dữ liệu bằng Zod (không gọi API khi sai)', async ({ page }) => {
     await page.goto('/login')
     await page.getByLabel('Email').fill('khong-phai-email')
-    await page.getByLabel('Mật khẩu').fill('x')
+    await page.getByLabel('Mật khẩu', { exact: true }).fill('x')
     await page.getByRole('button', { name: 'Đăng nhập' }).click()
     await expect(page.getByText('Email không hợp lệ')).toBeVisible()
     // icon đóng gói sẵn, vẽ bằng mask-image
@@ -49,7 +49,7 @@ test.describe('API được bảo vệ', () => {
     expect(await r.json()).toEqual({ ok: true })
   })
 
-  for (const path of ['/api/auth/me', '/api/users']) {
+  for (const path of ['/api/auth/me', '/api/users', '/api/products', '/api/products/1', '/api/categories', '/api/pos/catalog', '/api/suppliers', '/api/purchases', '/api/purchases/1', '/api/sales', '/api/sales/1']) {
     test(`GET ${path} khi chưa đăng nhập → 401 JSON`, async ({ request }) => {
       const r = await request.get(path)
       expect(r.status()).toBe(401)
@@ -95,4 +95,26 @@ test.describe('API được bảo vệ', () => {
     const r2 = await request.post('/api/health', { headers: { origin: baseURL! } })
     expect(r2.status()).toBe(404)
   })
+})
+
+test.describe('trang đăng nhập', () => {
+  test('nút hiện/ẩn mật khẩu', async ({ page }) => {
+    await page.goto('/login')
+    const pw = page.getByLabel('Mật khẩu', { exact: true })
+    await pw.fill('bi-mat-123')
+    await expect(pw).toHaveAttribute('type', 'password')
+    await page.getByRole('button', { name: 'Hiện mật khẩu' }).click()
+    await expect(pw).toHaveAttribute('type', 'text')
+    await page.getByRole('button', { name: 'Ẩn mật khẩu' }).click()
+    await expect(pw).toHaveAttribute('type', 'password')
+  })
+
+})
+
+test('POST /api/sales khi chưa đăng nhập → 401, không tạo gì', async ({ request, baseURL }) => {
+  const r = await request.post('/api/sales', {
+    headers: { origin: baseURL! },
+    data: { requestId: '00000000-0000-4000-8000-000000000000', lines: [{ productId: 1, unitId: null, quantity: 1 }], expectedTotal: 1, payment: { cash: 1, transfer: 0, debt: 0 } },
+  })
+  expect(r.status()).toBe(401)
 })

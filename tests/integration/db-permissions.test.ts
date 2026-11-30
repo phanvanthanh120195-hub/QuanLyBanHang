@@ -143,6 +143,6 @@ describe('cấu trúc', () => {
 
   it('có đủ dữ liệu ban đầu', async () => {
     const seq = await admin`select prefix from document_sequences order by prefix`
-    expect(seq.map(r => r.prefix)).toEqual(['HD', 'KK', 'PC', 'PN', 'PT'])
+    expect(seq.map(r => r.prefix)).toEqual(['HD', 'KK', 'PC', 'PN', 'PT', 'SP'])
   })
 })

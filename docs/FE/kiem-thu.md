@@ -10,7 +10,7 @@
 | Đối tượng | Ca bắt buộc |
 |---|---|
 | `stores/cart` | Thêm cùng món cùng đơn vị thì cộng dồn · khác đơn vị thì tách dòng · đổi lon → thùng thì đổi giá · `quantity = 0` thì xoá · tổng khớp `invoiceTotals()` · `pendingRequestId` giữ nguyên khi thử lại, đổi khi gặp `PRICE_CHANGED` |
-| `QuickCash` | `total` 32.000 → `[Đủ tiền, 50.000, 100.000, 200.000]` · 500.000 → không có nút trùng · tiền thối đúng |
+| `quickCashOptions` | 32.000 → `[40.000, 50.000, 100.000]` · 500.000 → `[600.000]` · tiền thối đúng (`tests/unit/pricing.test.ts`) |
 | `utils/format` | `formatVnd(0)`, `formatVnd(1234567)` → `"1.234.567"` · giờ VN đúng khi giờ UTC đã sang ngày mới |
 | `utils/text` | `normalize("Nước Đá Tinh Khiết")` → `"nuoc da tinh khiet"` |
 | `useBarcodeScanner` | Chuỗi phím nhanh + Enter thì gọi `onScan` · người gõ tay chậm thì không gọi · không bắt phím khi đang ở ô nhập |

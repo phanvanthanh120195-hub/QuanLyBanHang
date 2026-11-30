@@ -139,43 +139,6 @@ export const categories = pgTable("categories", {
 	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
 ]);
 
-export const products = pgTable("products", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "products_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	code: varchar({ length: 30 }).notNull(),
-	name: varchar({ length: 200 }).notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	categoryId: bigint("category_id", { mode: "number" }),
-	baseUnit: varchar("base_unit", { length: 20 }).notNull(),
-	barcode: varchar({ length: 30 }),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	salePrice: bigint("sale_price", { mode: "number" }).notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	costPrice: bigint("cost_price", { mode: "number" }).default(0).notNull(),
-	stockQty: integer("stock_qty").default(0).notNull(),
-	minStock: integer("min_stock").default(0).notNull(),
-	trackExpiry: boolean("track_expiry").default(false).notNull(),
-	isQuickPick: boolean("is_quick_pick").default(false).notNull(),
-	isActive: boolean("is_active").default(true).notNull(),
-	version: integer().default(1).notNull(),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, (table) => [
-	index("ix_products_active_quick").using("btree", table.isActive.asc().nullsLast().op("bool_ops"), table.isQuickPick.asc().nullsLast().op("bool_ops")),
-	foreignKey({
-			columns: [table.categoryId],
-			foreignColumns: [categories.id],
-			name: "products_category_id_fkey"
-		}),
-	unique("products_code_key").on(table.code),
-	unique("products_barcode_key").on(table.barcode),
-	pgPolicy("backup_read", { as: "permissive", for: "select", to: ["taphoa_backup"], using: sql`true` }),
-	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
-	check("products_sale_price_check", sql`sale_price >= 0`),
-	check("products_cost_price_check", sql`cost_price >= 0`),
-	check("products_min_stock_check", sql`min_stock >= 0`),
-]);
-
 export const cashSessions = pgTable("cash_sessions", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "cash_sessions_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
@@ -375,6 +338,49 @@ export const auditLogs = pgTable("audit_logs", {
 	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
 ]);
 
+export const products = pgTable("products", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "products_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	code: varchar({ length: 30 }).notNull(),
+	name: varchar({ length: 200 }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	categoryId: bigint("category_id", { mode: "number" }),
+	baseUnit: varchar("base_unit", { length: 20 }).notNull(),
+	barcode: varchar({ length: 30 }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	salePrice: bigint("sale_price", { mode: "number" }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	costPrice: bigint("cost_price", { mode: "number" }).default(0).notNull(),
+	stockQty: integer("stock_qty").default(0).notNull(),
+	minStock: integer("min_stock").default(0).notNull(),
+	trackExpiry: boolean("track_expiry").default(false).notNull(),
+	isQuickPick: boolean("is_quick_pick").default(false).notNull(),
+	isActive: boolean("is_active").default(true).notNull(),
+	version: integer().default(1).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	searchText: text("search_text").default('').notNull(),
+	maxStock: integer("max_stock"),
+}, (table) => [
+	index("ix_products_active_quick").using("btree", table.isActive.asc().nullsLast().op("bool_ops"), table.isQuickPick.asc().nullsLast().op("bool_ops")),
+	index("ix_products_category").using("btree", table.categoryId.asc().nullsLast().op("int8_ops")),
+	index("ix_products_created_at").using("btree", table.createdAt.asc().nullsLast().op("timestamptz_ops")),
+	index("ix_products_search").using("btree", table.searchText.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.categoryId],
+			foreignColumns: [categories.id],
+			name: "products_category_id_fkey"
+		}),
+	unique("products_code_key").on(table.code),
+	unique("products_barcode_key").on(table.barcode),
+	pgPolicy("backup_read", { as: "permissive", for: "select", to: ["taphoa_backup"], using: sql`true` }),
+	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
+	check("products_sale_price_check", sql`sale_price >= 0`),
+	check("products_cost_price_check", sql`cost_price >= 0`),
+	check("products_min_stock_check", sql`min_stock >= 0`),
+	check("products_max_stock_check", sql`max_stock >= 0`),
+]);
+
 export const cashTransactions = pgTable("cash_transactions", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "cash_transactions_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
@@ -531,31 +537,6 @@ export const priceHistory = pgTable("price_history", {
 	check("price_history_sale_price_check", sql`sale_price >= 0`),
 ]);
 
-export const productUnits = pgTable("product_units", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "product_units_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	productId: bigint("product_id", { mode: "number" }).notNull(),
-	unitName: varchar("unit_name", { length: 20 }).notNull(),
-	factor: integer().notNull(),
-	barcode: varchar({ length: 30 }),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	salePrice: bigint("sale_price", { mode: "number" }),
-}, (table) => [
-	index("ix_product_units_product").using("btree", table.productId.asc().nullsLast().op("int8_ops")),
-	foreignKey({
-			columns: [table.productId],
-			foreignColumns: [products.id],
-			name: "product_units_product_id_fkey"
-		}),
-	unique("product_units_product_id_unit_name_key").on(table.productId, table.unitName),
-	unique("product_units_barcode_key").on(table.barcode),
-	pgPolicy("backup_read", { as: "permissive", for: "select", to: ["taphoa_backup"], using: sql`true` }),
-	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
-	check("product_units_factor_check", sql`factor > 1`),
-	check("product_units_sale_price_check", sql`sale_price >= 0`),
-]);
-
 export const userProfiles = pgTable("user_profiles", {
 	userId: uuid("user_id").primaryKey().notNull(),
 	email: varchar({ length: 255 }).notNull(),
@@ -573,4 +554,30 @@ export const userProfiles = pgTable("user_profiles", {
 	pgPolicy("backup_read", { as: "permissive", for: "select", to: ["taphoa_backup"], using: sql`true` }),
 	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
 	check("user_profiles_role_check", sql`(role)::text = ANY ((ARRAY['owner'::character varying, 'seller'::character varying])::text[])`),
+]);
+
+export const productUnits = pgTable("product_units", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "product_units_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	productId: bigint("product_id", { mode: "number" }).notNull(),
+	unitName: varchar("unit_name", { length: 20 }).notNull(),
+	factor: integer().notNull(),
+	barcode: varchar({ length: 30 }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	salePrice: bigint("sale_price", { mode: "number" }),
+	isActive: boolean("is_active").default(true).notNull(),
+}, (table) => [
+	index("ix_product_units_product").using("btree", table.productId.asc().nullsLast().op("int8_ops")),
+	foreignKey({
+			columns: [table.productId],
+			foreignColumns: [products.id],
+			name: "product_units_product_id_fkey"
+		}),
+	unique("product_units_product_id_unit_name_key").on(table.productId, table.unitName),
+	unique("product_units_barcode_key").on(table.barcode),
+	pgPolicy("backup_read", { as: "permissive", for: "select", to: ["taphoa_backup"], using: sql`true` }),
+	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
+	check("product_units_factor_check", sql`factor > 1`),
+	check("product_units_sale_price_check", sql`sale_price >= 0`),
 ]);

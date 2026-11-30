@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import { getSetting } from './settings'
 import type { MeResponse, Role } from '#shared/types/auth'
 
 /**
@@ -22,4 +23,12 @@ export function requireOwnerMfa(event: H3Event): MeResponse {
   const u = requireRole(event, 'owner')
   if (u.aal !== 'aal2') throw appError('MFA_REQUIRED')
   return u
+}
+
+/** Lập phiếu nhập: Chủ, hoặc người bán khi Cài đặt "người bán được nhập hàng" bật. */
+export async function requirePurchaser(event: H3Event): Promise<MeResponse> {
+  const u = requireUser(event)
+  if (u.role === 'owner') return u
+  if (await getSetting(useDb(event), 'sellerCanPurchase')) return u
+  throw appError('FORBIDDEN', 'Chủ tiệm chưa cho phép người bán nhập hàng')
 }

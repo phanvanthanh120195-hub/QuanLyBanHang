@@ -14,7 +14,36 @@ export default defineNuxtConfig({
     '@pinia/nuxt',
     'pinia-plugin-persistedstate/nuxt',
     'nuxt-security',
+    '@vite-pwa/nuxt',
   ],
+
+  // PWA: cài ra màn hình chính, mở như app (FE/pwa-giao-dien.md §1)
+  pwa: {
+    registerType: 'prompt',            // có bản mới thì HỎI, không tự tải lại giữa lúc đang bán
+    manifest: {
+      name: 'Tạp hoá – Bán hàng',
+      short_name: 'Tạp hoá',
+      description: 'Phần mềm bán hàng cho tiệm tạp hoá',
+      lang: 'vi',
+      start_url: '/',
+      display: 'standalone',
+      orientation: 'portrait',
+      background_color: '#faf8f3',
+      theme_color: '#134e4a',
+      icons: [
+        { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+        { src: '/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      ],
+    },
+    workbox: {
+      globPatterns: ['**/*.{js,css,svg,png,woff2}'],   // chỉ file tĩnh
+      navigateFallback: null,                           // SPA do Worker trả về; offline để GĐ3
+      runtimeCaching: [{ urlPattern: /\/api\//, handler: 'NetworkOnly' }],   // KHÔNG cache API
+    },
+    client: { installPrompt: false },
+    devOptions: { enabled: false },
+  },
 
   css: ['~/assets/css/main.css'],
 
@@ -45,8 +74,11 @@ export default defineNuxtConfig({
       title: 'Tạp hoá',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'theme-color', content: '#0b5d8f' },
+        { name: 'theme-color', content: '#0f766e' },
+        { name: 'apple-mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-title', content: 'Tạp hoá' },
       ],
+      link: [{ rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
     },
   },
 

@@ -21,6 +21,8 @@ schema = header + schema.replace(
   'import { sql } from "drizzle-orm"',
   'import { sql } from "drizzle-orm"\nimport { users } from "../auth-schema"',
 )
+// drizzle-kit sinh sai cú pháp cho default chuỗi rỗng ('':: text) → .default(') — vá lại
+schema = schema.replaceAll(".default(')", ".default('')")
 writeFileSync(schemaPath, schema)
 
 // relations.ts không dùng (app viết join tường minh) → xoá

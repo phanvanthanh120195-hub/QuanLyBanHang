@@ -44,24 +44,24 @@ Mỗi bước làm **sau** bước BE tương ứng ([../BE/README.md](../BE/REA
 - [x] Menu admin theo vai trò · trang `/admin/users`
 
 ### M2: Hàng hoá
-- [ ] `MoneyInput`, `ConfirmDialog`, `EmptyState`
-- [ ] `/admin/categories`, `/admin/products` (danh sách + form + `UnitsEditor`) ([quan-tri.md §2](quan-tri.md#2-hàng-hoá-gđ1))
-- [ ] `/admin/products/import` (đọc Excel trên trình duyệt, gửi theo lô)
+- [x] `MoneyInput`, `StockBadge`, `PageHeader` (trạng thái trống viết trực tiếp trong trang)
+- [x] `/admin/categories`, `/admin/products` (danh sách + form + `UnitsEditor`) ([quan-tri.md §2](quan-tri.md#2-hàng-hoá-gđ1))
+- [x] `/admin/products/import` (đọc .xlsx/.csv trên trình duyệt — nhận cả file KiotViet, gửi theo lô 200)
 
 ### M3: Nhập hàng
-- [ ] `/admin/suppliers` · `/admin/purchases/new` (`PurchaseLinesEditor`) · danh sách & chi tiết + huỷ ([quan-tri.md §3](quan-tri.md#3-nhập-hàng-gđ1))
+- [x] `/admin/suppliers` · `/admin/purchases/new` (`ProductPicker` + `PurchaseLinesEditor`, màn hình kết quả tồn/giá vốn trước→sau) · danh sách & chi tiết + huỷ · chế độ tập trung (ẩn menu dưới ở trang nhập liệu) ([quan-tri.md §3](quan-tri.md#3-nhập-hàng-gđ1))
 
 ### M4: Bán hàng
-- [ ] `stores/catalog`, `stores/cart` + test ([ban-hang-pos.md §2–3](ban-hang-pos.md#2-catalog-storescatalogts))
-- [ ] `ProductGrid`, `CartList`, `PaymentPanel`, `QuickCash`
-- [ ] Gửi hoá đơn chống trùng + xử lý `PRICE_CHANGED` ([ban-hang-pos.md §4.2](ban-hang-pos.md#42-gửi-hoá-đơn-chống-trùng-và-xử-lý-lỗi))
-- [ ] `useBarcodeScanner` · phím tắt · `/pos/history`
-- [ ] `/admin/sales` (danh sách, chi tiết, huỷ)
-- [ ] Đạt tiêu chí ở [ban-hang-pos.md §10](ban-hang-pos.md#10-tiêu-chí-hoàn-thành)
+- [x] `stores/catalog`, `stores/cart` — kiểm tra qua kịch bản trình duyệt (9 tiêu chí §10) · [ ] **chưa có unit test riêng cho store** và chưa đưa kịch bản POS vào `tests/e2e` (cần đăng nhập giả lập) ([ban-hang-pos.md §2–3](ban-hang-pos.md#2-catalog-storescatalogts))
+- [x] `PosProductTile` (chip +thùng), `PosCartPanel` (giỏ + tiền nhanh + tiền thối), `PosSuccessOverlay`
+- [x] Gửi hoá đơn chống trùng + xử lý `PRICE_CHANGED` ([ban-hang-pos.md §4.2](ban-hang-pos.md#42-gửi-hoá-đơn-chống-trùng-và-xử-lý-lỗi))
+- [x] `useBarcodeScanner` · phím tắt · `/pos/history`
+- [x] `/admin/sales` (danh sách, chi tiết, huỷ)
+- [x] Đạt tiêu chí ở [ban-hang-pos.md §10](ban-hang-pos.md#10-tiêu-chí-hoàn-thành)
 
 ### M5: Báo cáo & PWA
-- [ ] `/admin/reports/end-of-day` (+ CSS in) · `/admin/settings`
-- [ ] PWA: manifest, icon, thông báo cập nhật ([pwa-giao-dien.md §1](pwa-giao-dien.md#1-pwa-vite-pwanuxt))
+- [x] `/admin/reports/end-of-day` (+ CSS in) · `/admin/settings` · Tổng quan hiện số liệu hôm nay
+- [x] PWA: manifest, icon (vẽ từ logo), hỏi khi có bản cập nhật · service worker không cache API ([pwa-giao-dien.md §1](pwa-giao-dien.md#1-pwa-vite-pwanuxt))
 - [ ] E2E kịch bản 1–10 ([kiem-thu.md §2](kiem-thu.md#2-e2e-playwright)) · checklist bảo mật FE
 
 ### GĐ2

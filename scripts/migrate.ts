@@ -46,7 +46,10 @@ try {
   }
   console.log(count ? `Đã chạy ${count} migration.` : 'Không có migration mới.')
 } catch (e) {
-  console.error('✗ Migration lỗi, đã rollback file đang chạy:', (e as Error).message)
+  const err = e as Error & { code?: string; errors?: Error[] }
+  const detail = err.message || err.errors?.map(x => x.message).join('; ') || err.code || String(e)
+  console.error('✗ Migration lỗi, đã rollback file đang chạy:', detail)
+  if (err.code === 'ECONNREFUSED' || /ECONNREFUSED/.test(detail)) console.error('  → DB chưa chạy? Ở máy: pnpm db:up')
   process.exitCode = 1
 } finally {
   await sql.end()

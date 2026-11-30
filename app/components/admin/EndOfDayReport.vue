@@ -1,0 +1,116 @@
+<script setup lang="ts">
+/** Báo cáo cuối ngày (FE/quan-tri.md §5) — dùng ở trang Báo cáo và Tổng quan. */
+import type { EndOfDayOwner } from '#shared/types/report'
+
+const props = withDefaults(defineProps<{ report: EndOfDayOwner; compact?: boolean }>(), { compact: false })
+const maxHour = computed(() => Math.max(1, ...props.report.byHour.map(h => h.revenue)))
+// Chỉ hiện khung giờ có bán (± 1 giờ), mặc định 6h–22h
+const hours = computed(() => {
+  const sold = props.report.byHour.filter(h => h.revenue > 0).map(h => h.hour)
+  const from = Math.max(0, Math.min(6, ...sold.map(h => h - 1)))
+  const to = Math.min(23, Math.max(22, ...sold.map(h => h + 1)))
+  return props.report.byHour.slice(from, to + 1)
+})
+const margin = computed(() => (props.report.netRevenue ? Math.round((props.report.grossProfit / props.report.netRevenue) * 100) : 0))
+</script>
+
+<template>
+  <div class="space-y-4">
+    <!-- 4 thẻ chính -->
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div class="rounded-2xl border border-brand-200 bg-brand-50 p-4">
+        <p class="flex items-center gap-1.5 text-sm text-brand-800"><UIcon name="i-lucide-banknote" class="size-4" />Doanh thu</p>
+        <p class="money mt-1 text-2xl font-extrabold text-brand-900 md:text-3xl" data-testid="eod-revenue">{{ formatVnd(report.netRevenue) }}<span class="text-base">đ</span></p>
+      </div>
+      <div class="rounded-2xl border border-paper-line bg-white p-4">
+        <p class="flex items-center gap-1.5 text-sm text-slate-500"><UIcon name="i-lucide-trending-up" class="size-4" />Lãi gộp</p>
+        <p class="money mt-1 text-2xl font-extrabold md:text-3xl" :class="report.grossProfit < 0 ? 'text-red-700' : ''">{{ formatVnd(report.grossProfit) }}<span class="text-base">đ</span></p>
+        <p v-if="report.netRevenue" class="text-xs text-slate-500">{{ margin }}% doanh thu</p>
+      </div>
+      <div class="rounded-2xl border border-paper-line bg-white p-4">
+        <p class="flex items-center gap-1.5 text-sm text-slate-500"><UIcon name="i-lucide-receipt-text" class="size-4" />Số đơn</p>
+        <p class="mt-1 text-2xl font-extrabold md:text-3xl">{{ report.invoiceCount }}</p>
+        <p v-if="report.invoiceCount" class="money text-xs text-slate-500">TB {{ formatVnd(Math.round(report.netRevenue / report.invoiceCount)) }}đ/đơn</p>
+      </div>
+      <div class="rounded-2xl border p-4" :class="report.cancelledCount ? 'border-red-200 bg-red-50' : 'border-paper-line bg-white'">
+        <p class="flex items-center gap-1.5 text-sm" :class="report.cancelledCount ? 'text-red-800' : 'text-slate-500'"><UIcon name="i-lucide-ban" class="size-4" />Đơn huỷ</p>
+        <p class="mt-1 text-2xl font-extrabold md:text-3xl" :class="report.cancelledCount ? 'text-red-700' : ''">{{ report.cancelledCount }}</p>
+      </div>
+    </div>
+
+    <!-- Tiền -->
+    <div class="grid gap-3 md:grid-cols-3">
+      <div class="flex items-center justify-between rounded-2xl border border-paper-line bg-white p-4">
+        <span class="flex items-center gap-2 text-slate-600"><UIcon name="i-lucide-wallet" class="size-5 text-awning" />Tiền mặt</span>
+        <span class="money text-lg font-bold">{{ formatVnd(report.byMethod.cash) }}đ</span>
+      </div>
+      <div class="flex items-center justify-between rounded-2xl border border-paper-line bg-white p-4">
+        <span class="flex items-center gap-2 text-slate-600"><UIcon name="i-lucide-landmark" class="size-5 text-sky-600" />Chuyển khoản</span>
+        <span class="money text-lg font-bold">{{ formatVnd(report.byMethod.transfer) }}đ</span>
+      </div>
+      <div class="flex items-center justify-between rounded-2xl border border-paper-line bg-white p-4">
+        <span class="flex items-center gap-2 text-slate-600"><UIcon name="i-lucide-truck" class="size-5 text-slate-500" />Nhập hàng ({{ report.purchases.count }})</span>
+        <span class="money text-lg font-bold">{{ formatVnd(report.purchases.total) }}đ</span>
+      </div>
+    </div>
+
+    <div class="grid gap-4" :class="compact ? '' : 'lg:grid-cols-2'">
+      <!-- Theo giờ -->
+      <section class="rounded-3xl border border-paper-line bg-white p-5">
+        <h3 class="mb-4 font-bold">Doanh thu theo giờ</h3>
+        <p v-if="!report.invoiceCount" class="py-6 text-center text-sm text-slate-400">Chưa có hoá đơn</p>
+        <div v-else class="flex h-40 items-end gap-1" role="img" :aria-label="`Doanh thu theo giờ, cao nhất ${formatVnd(maxHour)} đồng`">
+          <div v-for="h in hours" :key="h.hour" class="group flex h-full flex-1 flex-col items-center justify-end gap-1">
+            <span v-if="h.revenue" class="money hidden text-[10px] text-slate-500 group-hover:block">{{ formatVndShort(h.revenue) }}</span>
+            <div class="w-full rounded-t-md transition-all" :class="h.revenue ? 'bg-brand-500 group-hover:bg-brand-700' : 'bg-paper-line'" :style="{ height: `${Math.max(2, (h.revenue / maxHour) * 100)}%` }" :title="`${h.hour}h: ${formatVnd(h.revenue)}đ · ${h.count} đơn`" />
+            <span class="text-[10px] text-slate-400">{{ h.hour }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bán chạy -->
+      <section class="rounded-3xl border border-paper-line bg-white p-5">
+        <h3 class="mb-3 font-bold">Bán chạy hôm nay</h3>
+        <p v-if="!report.topProducts.length" class="py-6 text-center text-sm text-slate-400">Chưa có</p>
+        <ol v-else class="space-y-2.5">
+          <li v-for="(p, i) in report.topProducts" :key="p.productId" class="flex items-center gap-3">
+            <span class="flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold" :class="i === 0 ? 'bg-awning text-amber-950' : 'bg-paper text-slate-600'">{{ i + 1 }}</span>
+            <span class="min-w-0 flex-1 truncate font-semibold">{{ p.name }}</span>
+            <span class="money text-sm text-slate-500">{{ formatVnd(p.qty) }} {{ p.baseUnit }}</span>
+            <span class="money w-24 text-right font-bold">{{ formatVnd(p.revenue) }}</span>
+          </li>
+        </ol>
+      </section>
+    </div>
+
+    <div class="grid gap-4" :class="compact ? '' : 'lg:grid-cols-2'">
+      <!-- Sắp hết -->
+      <section class="rounded-3xl border border-paper-line bg-white p-5">
+        <h3 class="mb-3 flex items-center gap-2 font-bold"><UIcon name="i-lucide-triangle-alert" class="size-5 text-amber-600" />Sắp hết hàng <UBadge v-if="report.lowStock.length" color="warning" variant="soft">{{ report.lowStock.length }}</UBadge></h3>
+        <p v-if="!report.lowStock.length" class="py-4 text-center text-sm text-slate-400">Không có món nào dưới mức tối thiểu</p>
+        <ul v-else class="divide-y divide-paper-line">
+          <li v-for="p in report.lowStock" :key="p.productId" class="flex items-center justify-between gap-3 py-2">
+            <NuxtLink :to="`/admin/products/${p.productId}`" class="min-w-0 truncate font-semibold hover:underline">{{ p.name }}</NuxtLink>
+            <span class="money shrink-0 text-sm"><CommonStockBadge :qty="p.stockQty" :min="p.minStock" :unit="p.baseUnit" /> <span class="text-slate-400">/ {{ p.minStock }}</span></span>
+          </li>
+        </ul>
+        <UButton v-if="report.lowStock.length" to="/admin/purchases/new" icon="i-lucide-truck" label="Lập phiếu nhập" color="neutral" variant="outline" size="sm" class="mt-3 print:hidden" />
+      </section>
+
+      <!-- Huỷ -->
+      <section class="rounded-3xl border border-paper-line bg-white p-5">
+        <h3 class="mb-3 flex items-center gap-2 font-bold"><UIcon name="i-lucide-ban" class="size-5 text-red-600" />Hoá đơn bị huỷ</h3>
+        <p v-if="!report.cancelled.length" class="py-4 text-center text-sm text-slate-400">Không có</p>
+        <ul v-else class="divide-y divide-paper-line">
+          <li v-for="c in report.cancelled" :key="c.id" class="py-2">
+            <p class="flex justify-between gap-3">
+              <NuxtLink :to="`/admin/sales/${c.id}`" class="font-semibold hover:underline">{{ c.code }}</NuxtLink>
+              <span class="money font-semibold text-red-700">{{ formatVnd(c.total) }}đ</span>
+            </p>
+            <p class="text-sm text-slate-500">{{ formatTime(c.time) }}<template v-if="c.by"> · {{ c.by }}</template> · “{{ c.reason }}”</p>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</template>

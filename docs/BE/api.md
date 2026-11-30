@@ -83,12 +83,12 @@
 | PATCH | `/api/categories/:id` | O | 1 | Sửa / ẩn |
 | GET | `/api/products` | O, S | 1 | Danh sách có lọc, phân trang. **`costPrice` chỉ trả cho O** |
 | GET | `/api/products/:id` | O, S | 1 | Chi tiết kèm `units`. Chủ nhận thêm `costPrice`, `lastPurchase: { unitName, unitCost, receivedAt }` (để gợi ý giá nhập) |
-| POST | `/api/products` | O | 1 | Thêm sản phẩm kèm `units` |
-| PATCH | `/api/products/:id` | O | 1 | Sửa (gửi `version`). Đổi giá thì tự ghi `price_history` |
+| POST | `/api/products` | O | 1 | Thêm sản phẩm kèm `units`. `code` để trống → tự sinh `SP00001`. Tuỳ chọn `openingStock` + `costPrice` (tồn đầu kỳ, ghi sổ kho loại 5) |
+| PATCH | `/api/products/:id` | O | 1 | Sửa (gửi `version`). Đổi giá thì tự ghi `price_history`. Gửi `units` = danh sách đầy đủ: có `id` = sửa, không `id` = thêm, thiếu = **ẩn** (không xoá) |
 | POST | `/api/products/import` | O | 1 | Nhập hàng loạt (tối đa 200 dòng/lần) |
 | GET | `/api/pos/catalog` | O, S | 1 | Dữ liệu gọn cho màn hình bán hàng |
 
-**GET `/api/products`** query: `search`, `categoryId`, `active` (`true`/`false`), `lowStock` (`true` = `stockQty <= minStock`), `page`, `pageSize`.
+**GET `/api/products`** query: `search` (không dấu; khớp tên/mã, hoặc **đúng** mã vạch của sản phẩm/đơn vị), `categoryId`, `status` (`active` mặc định / `inactive` / `all`), `lowStock` (`true` = `stockQty <= minStock`), `page`, `pageSize` (≤ 100). Trả về `{ items, total, page, pageSize }`; mỗi item có `unitCount`.
 
 **POST `/api/products`**
 
@@ -134,8 +134,8 @@
 
 | Method | Đường dẫn | Quyền | GĐ | Mô tả |
 |---|---|---|---|---|
-| GET / POST / PATCH | `/api/suppliers`, `/api/suppliers/:id` | O | 1 | CRUD (không xoá, chỉ ẩn) |
-| GET | `/api/purchases` | O | 1 | Lọc `from`, `to`, `supplierId`, `status` |
+| GET / POST / PATCH | `/api/suppliers`, `/api/suppliers/:id` | O (GET: cả người bán nếu được phép nhập hàng) | 1 | Thêm/sửa/ngừng giao dịch (không xoá). Trả `receiptCount` |
+| GET | `/api/purchases` | O | 1 | Lọc `from`, `to` (ngày `YYYY-MM-DD` theo giờ VN, bao gồm 2 đầu), `supplierId`, `status` (`completed`/`cancelled`/`all`), `page`, `pageSize` |
 | GET | `/api/purchases/:id` | O | 1 | Chi tiết kèm dòng |
 | POST | `/api/purchases` | O (S nếu Cài đặt cho phép) | 1 | Lập phiếu nhập |
 | POST | `/api/purchases/:id/cancel` | O | 1 | Huỷ phiếu (bắt buộc lý do) |
@@ -164,8 +164,8 @@
 | Method | Đường dẫn | Quyền | GĐ | Mô tả |
 |---|---|---|---|---|
 | POST | `/api/sales` | O, S | 1 | Thanh toán, tạo hoá đơn |
-| GET | `/api/sales` | O (tất cả), S (**chỉ của mình, trong ngày**) | 1 | Lọc `date`, `status`, `createdBy`, `page` |
-| GET | `/api/sales/:id` | O, S (chỉ của mình) | 1 | Chi tiết |
+| GET | `/api/sales` | O (tất cả), S (**chỉ của mình, trong ngày**) | 1 | Lọc `date` (mặc định hôm nay, giờ VN), `status`, `createdBy`, `page`. Trả thêm `summary { count, total, cash, transfer }` (chỉ hoá đơn hoàn thành) |
+| GET | `/api/sales/:id` | O, S (chỉ của mình) | 1 | Chi tiết. Chủ nhận thêm `grossProfit` (lãi gộp, BR13) |
 | POST | `/api/sales/:id/cancel` | O · MFA từ GĐ2 | 1 | Huỷ hoá đơn |
 | GET | `/api/sales/vietqr?amount=` | O, S | 3 | Trả chuỗi VietQR có sẵn số tiền |
 

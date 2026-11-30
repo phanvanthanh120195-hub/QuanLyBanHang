@@ -57,7 +57,11 @@ pwa: {
 
 ### 2.3 Giao diện (theme)
 
-- **Giao diện kính mờ** (trang quản trị, đăng nhập): nền gradient xanh, thẻ kính (`.glass-dark`, `.glass-panel`, `.glass-card`, `.glass-nav` trong `main.css`). Nuxt UI `primary: sky`, `neutral: slate`. Màn hình bán hàng giữ nền trắng để tương phản tối đa ở quầy.
+- **Phong cách "Tiệm tạp hoá"** (thiết kế lại 01/12/2026):
+  - **Mái hiên sọc** mép lượn sóng (`components/brand/Awning.vue`) ở đầu các trang không có menu; **logo** tiệm nhỏ có mái hiên (`brand/Logo.vue`); **kệ đồ uống** minh hoạ trên trang đăng nhập (`brand/DrinkShelf.vue`). Tất cả vẽ bằng SVG, không dùng ảnh ngoài.
+  - Màu: **teal** chủ đạo (`brand-*`, Nuxt UI `primary: teal` dùng sắc **700** để chữ trắng trên nút đạt tương phản ~5.5:1), **vàng hổ phách** làm điểm nhấn (`awning`), nền **giấy ngà** `paper` (#faf8f3) thay xám lạnh.
+  - Font **Be Vietnam Pro** (400–800) tự host qua `@fontsource` — không tải từ Google, CSP giữ chặt. Trình duyệt chỉ tải woff2 của độ đậm/dải ký tự đang dùng (~100–150 KB lần đầu, sau đó cache).
+  - Trang đăng nhập: máy tính chia đôi (thương hiệu | form); điện thoại: thương hiệu thu gọn + form trong thẻ bo góc; màn hình thấp (≤ 740px) ẩn minh hoạ để form không bị đẩy xuống.
 - Màn hình bán hàng dùng Tailwind tự thiết kế để có nút to, không phụ thuộc kích thước mặc định của Nuxt UI.
 - Chế độ tối: không cần ở GĐ1.
 

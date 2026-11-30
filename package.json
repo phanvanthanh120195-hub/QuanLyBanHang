@@ -22,21 +22,24 @@
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
     "db:migrate:local": "node --env-file-if-exists=.env.local-db scripts/migrate.ts --with-auth-stub",
     "db:pull": "node scripts/db-pull.ts",
-    "db:roles":"node --env-file-if-exists=.env scripts/db-roles.ts",
+    "db:roles": "node --env-file-if-exists=.env scripts/db-roles.ts",
     "db:set-owner": "node --env-file-if-exists=.env scripts/set-owner.ts",
     "deploy": "nuxt build && wrangler deploy"
   },
   "dependencies": {
+    "@fontsource/be-vietnam-pro": "^5.3.0",
     "@iconify-json/lucide": "^1.2.161",
     "@nuxt/ui": "^4.13.1",
     "@pinia/nuxt": "^1.0.3",
     "@supabase/supabase-js": "^2.119.2",
     "drizzle-orm": "^0.45.4",
+    "h3": "1.15.11",
     "jose": "^6.2.18",
     "nuxt": "^4.7.0",
     "pinia": "^4.1.0",
     "pinia-plugin-persistedstate": "^4.7.1",
     "postgres": "^4.1.1",
+    "read-excel-file": "^9.3.20",
     "vue": "^3.5.46",
     "vue-router": "^5.5.3",
     "zod": "^4.6.7"
@@ -44,6 +47,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@testcontainers/postgresql": "^12.2.2",
+    "@vite-pwa/nuxt": "^2.0.5",
     "drizzle-kit": "^0.31.11",
     "nuxt-security": "^2.7.0",
     "tailwindcss": "^4.3.5",

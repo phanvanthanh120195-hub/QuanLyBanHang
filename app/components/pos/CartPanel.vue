@@ -1,0 +1,106 @@
+<script setup lang="ts">
+/**
+ * Giỏ hàng + thanh toán (FE/ban-hang-pos.md §3–4). Dùng ở cột phải (máy tính) và bảng trượt (điện thoại).
+ */
+import { quickCashOptions } from '#shared/core/pricing'
+
+const props = defineProps<{ submitting: boolean; retryable: boolean }>()
+const emit = defineEmits<{ pay: [] }>()
+const cart = useCartStore()
+const toast = useToast()
+
+const total = computed(() => cart.totals.total)
+const options = computed(() => quickCashOptions(total.value))
+const received = computed(() => cart.cashReceived ?? total.value)
+const change = computed(() => Math.max(0, received.value - total.value))
+const short = computed(() => cart.method === 'cash' && received.value < total.value)
+
+function decrease(key: string, qty: number, name: string) {
+  if (qty > 1) return cart.setQuantity(key, qty - 1)
+  const line = cart.lines.find(l => l.key === key)
+  const idx = cart.lines.findIndex(l => l.key === key)
+  cart.remove(key)
+  if (line) {
+    toast.add({
+      title: `Đã bỏ ${name}`, color: 'neutral', duration: 4000,
+      actions: [{ label: 'Hoàn tác', onClick: () => { cart.lines.splice(idx, 0, line) } }],
+    })
+  }
+}
+function pickCash(v: number | null) { cart.method = 'cash'; cart.cashReceived = v }
+</script>
+
+<template>
+  <div class="flex h-full flex-col">
+    <!-- Dòng giỏ hàng -->
+    <div class="flex-1 overflow-y-auto">
+      <p v-if="cart.isEmpty" class="flex h-full min-h-32 flex-col items-center justify-center gap-2 p-6 text-center text-slate-400">
+        <UIcon name="i-lucide-shopping-basket" class="size-10" />
+        Chạm vào món để thêm vào giỏ
+      </p>
+      <ul v-else class="divide-y divide-paper-line" data-testid="cart-lines">
+        <li v-for="l in cart.lines" :key="l.key" class="flex items-center gap-2 px-4 py-2.5">
+          <div class="min-w-0 flex-1">
+            <p class="flex items-center gap-1.5 font-semibold">
+              <span class="truncate">{{ l.name }}</span>
+              <UBadge v-if="l.factor > 1" color="primary" variant="subtle" size="sm" class="shrink-0">{{ l.unitName }}</UBadge>
+            </p>
+            <p class="money text-sm text-slate-500">{{ formatVnd(l.unitPrice) }}/{{ l.unitName }}<template v-if="l.factor > 1"> ({{ l.factor }})</template></p>
+          </div>
+          <div class="flex items-center rounded-xl border border-paper-line bg-paper">
+            <button type="button" class="flex size-10 items-center justify-center text-slate-600 active:bg-white" :aria-label="`Bớt ${l.name}`" @click="decrease(l.key, l.quantity, l.name)">
+              <UIcon :name="l.quantity > 1 ? 'i-lucide-minus' : 'i-lucide-trash-2'" class="size-4" :class="{ 'text-red-600': l.quantity === 1 }" />
+            </button>
+            <span class="money w-8 text-center font-bold" :aria-label="`Số lượng ${l.quantity}`">{{ l.quantity }}</span>
+            <button type="button" class="flex size-10 items-center justify-center text-slate-600 active:bg-white" :aria-label="`Thêm ${l.name}`" @click="cart.setQuantity(l.key, l.quantity + 1)">
+              <UIcon name="i-lucide-plus" class="size-4" />
+            </button>
+          </div>
+          <p class="money w-20 text-right font-bold">{{ formatVnd(l.unitPrice * l.quantity) }}</p>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Thanh toán -->
+    <div class="space-y-3 border-t border-paper-line bg-white p-4">
+      <div class="flex items-baseline justify-between">
+        <span class="text-lg font-bold text-slate-600">TỔNG <span class="text-sm font-normal">({{ cart.count }} món)</span></span>
+        <span class="money text-3xl font-extrabold" data-testid="cart-total">{{ formatVnd(total) }}<span class="text-lg">đ</span></span>
+      </div>
+
+      <div class="grid grid-cols-4 gap-2" role="group" aria-label="Khách đưa">
+        <button
+          type="button" class="h-12 rounded-xl border text-sm font-bold"
+          :class="cart.method === 'cash' && cart.cashReceived === null ? 'border-brand-600 bg-brand-700 text-white' : 'border-paper-line bg-paper'"
+          @click="pickCash(null)"
+        >Đủ tiền</button>
+        <button
+          v-for="v in options" :key="v" type="button" class="money h-12 rounded-xl border text-sm font-bold"
+          :class="cart.method === 'cash' && cart.cashReceived === v ? 'border-brand-600 bg-brand-700 text-white' : 'border-paper-line bg-paper'"
+          @click="pickCash(v)"
+        >{{ formatVndShort(v) }}</button>
+      </div>
+      <button
+        type="button" class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border text-sm font-bold"
+        :class="cart.method === 'transfer' ? 'border-sky-600 bg-sky-600 text-white' : 'border-paper-line bg-paper text-slate-700'"
+        @click="cart.method = 'transfer'; cart.cashReceived = null"
+      ><UIcon name="i-lucide-landmark" class="size-4" />Chuyển khoản</button>
+
+      <p v-if="cart.method === 'cash' && !cart.isEmpty" class="flex items-baseline justify-between rounded-xl bg-awning-soft/40 px-3 py-2" data-testid="change">
+        <span class="font-semibold text-amber-900">Thối lại</span>
+        <span class="money text-2xl font-extrabold text-amber-900">{{ formatVnd(change) }}đ</span>
+      </p>
+      <p v-else-if="cart.method === 'transfer' && !cart.isEmpty" class="rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-900">
+        Xem ngân hàng báo đã nhận <b class="money">{{ formatVnd(total) }}đ</b> rồi mới bấm thanh toán.
+      </p>
+
+      <UButton
+        :label="retryable ? 'Thử gửi lại' : 'THANH TOÁN'" :icon="retryable ? 'i-lucide-refresh-cw' : 'i-lucide-check'"
+        size="xl" block :loading="props.submitting" :disabled="cart.isEmpty || short"
+        :color="retryable ? 'warning' : 'primary'" class="h-14 text-lg font-extrabold" :ui="{ base: 'justify-center' }"
+        data-testid="pay" @click="emit('pay')"
+      />
+      <p class="hidden text-center text-xs text-slate-400 lg:block">Enter: thanh toán · F2 hoặc /: tìm · Esc: đóng</p>
+    </div>
+  </div>
+</template>

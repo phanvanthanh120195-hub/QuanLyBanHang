@@ -5,12 +5,14 @@ import { ROLE_LABELS, ROLES, type UserProfileDto } from '#shared/types/auth'
 
 // Người dùng — FE/quan-tri.md §6. API: GET/PATCH /api/users (BE/api.md §2)
 definePageMeta({ layout: 'admin', roles: ['owner'] })
+useHead({ title: 'Người dùng · Tạp hoá' })
 
 const api = useApi()
 const toast = useToast()
 const auth = useAuthStore()
 
-const { data: users, status, refresh, pendingCount } = useUsers()
+const { data: users, status, refresh } = await useAsyncData('users', () => api.get<UserProfileDto[]>('/api/users'), { server: false })
+const pendingCount = computed(() => users.value?.filter(u => !u.isActive).length ?? 0)
 
 const roleItems = ROLES.map(r => ({ label: ROLE_LABELS[r], value: r }))
 
@@ -41,47 +43,48 @@ const isSelf = (u: UserProfileDto) => u.id === auth.user?.id
 
 <template>
   <div class="space-y-4">
-    <div class="flex items-center justify-between">
-      <h1 class="text-2xl font-bold">Người dùng</h1>
-      <UButton icon="i-lucide-refresh-cw" aria-label="Tải lại" color="neutral" variant="ghost" :loading="status === 'pending'" @click="refresh()" />
-    </div>
+    <CommonPageHeader title="Người dùng" description="Kích hoạt, khoá và phân quyền tài khoản" icon="i-lucide-users">
+      <template #actions>
+        <UButton icon="i-lucide-refresh-cw" label="Tải lại" color="neutral" variant="outline" :loading="status === 'pending'" @click="refresh()" />
+      </template>
+    </CommonPageHeader>
 
-    <!-- Ô thông báo kiểu kính sáng: chữ tối, đọc được trên nền xanh -->
     <UAlert
-      color="neutral" variant="outline" icon="i-lucide-info"
+      color="info" variant="subtle" icon="i-lucide-info"
       title="Thêm người bán"
-      description="Vào Supabase → Authentication → Users → Add user / Invite. Tài khoản mới hiện ở đây với trạng thái 'Chưa kích hoạt'."
-      :ui="{ root: 'rounded-2xl bg-white/70 ring-white/80 backdrop-blur', title: 'text-slate-900 font-semibold', description: 'text-slate-600', icon: 'text-sky-600' }"
+      description="Vào Supabase → Authentication → Users → Add user / Invite. Tài khoản mới hiện ở đây với trạng thái 'Chờ kích hoạt'."
     />
 
     <UAlert
-      v-if="pendingCount" color="neutral" variant="outline" icon="i-lucide-user-plus"
+      v-if="pendingCount" color="warning" variant="subtle" icon="i-lucide-user-plus"
       :title="`${pendingCount} tài khoản đang chờ kích hoạt`"
-      :ui="{ root: 'rounded-2xl bg-amber-50/90 ring-amber-200', title: 'text-amber-900 font-semibold', icon: 'text-amber-600' }"
     />
 
     <div v-if="status === 'pending' && !users" class="space-y-2">
-      <USkeleton v-for="i in 3" :key="i" class="h-24 w-full rounded-3xl" />
+      <USkeleton v-for="i in 3" :key="i" class="h-20 w-full" />
     </div>
 
-    <div v-else class="grid gap-3 xl:grid-cols-2">
-      <UCard v-for="u in users" :key="u.id" :data-testid="`user-${u.email}`" :ui="{ root: 'rounded-3xl bg-white/55 ring-white/70 backdrop-blur-xl' }">
-        <!-- Hàng 1: avatar + tên + email -->
-        <div class="flex items-center gap-3">
-          <UAvatar :alt="u.displayName" size="lg" class="shrink-0" />
+    <div v-else class="grid gap-3">
+      <div
+        v-for="u in users" :key="u.id" :data-testid="`user-${u.email}`"
+        class="rounded-2xl border bg-white p-4"
+        :class="u.isActive ? 'border-paper-line' : 'border-amber-300 bg-amber-50/40'"
+      >
+        <div class="flex flex-wrap items-center gap-3">
+          <span
+            class="flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-bold"
+            :class="u.role === 'owner' ? 'bg-brand-100 text-brand-800' : 'bg-awning-soft text-amber-900'"
+          >{{ u.displayName.trim().charAt(0).toUpperCase() }}</span>
           <div class="min-w-0 flex-1">
             <p class="truncate font-semibold">
               {{ u.displayName }} <span v-if="isSelf(u)" class="text-sm font-normal text-slate-500">(bạn)</span>
             </p>
             <p class="truncate text-sm text-slate-500">{{ u.email }}</p>
-          </div>
-        </div>
-        <!-- Hàng 2: trạng thái + nút -->
-        <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap gap-2">
-            <UBadge :color="u.role === 'owner' ? 'primary' : 'neutral'" variant="subtle" size="lg">{{ ROLE_LABELS[u.role] }}</UBadge>
-            <UBadge v-if="u.isActive" color="success" variant="subtle" size="lg">Đang hoạt động</UBadge>
-            <UBadge v-else color="warning" variant="subtle" size="lg">Chưa kích hoạt</UBadge>
+            <div class="mt-1 flex gap-2">
+              <UBadge :color="u.role === 'owner' ? 'primary' : 'neutral'" variant="subtle">{{ ROLE_LABELS[u.role] }}</UBadge>
+              <UBadge v-if="u.isActive" color="success" variant="subtle">Đang hoạt động</UBadge>
+              <UBadge v-else color="warning" variant="subtle">Chờ kích hoạt / đã khoá</UBadge>
+            </div>
           </div>
           <div class="flex gap-2">
             <UButton
@@ -91,7 +94,7 @@ const isSelf = (u: UserProfileDto) => u.id === auth.user?.id
             <UButton label="Sửa" icon="i-lucide-pencil" color="neutral" variant="outline" @click="openEdit(u)" />
           </div>
         </div>
-      </UCard>
+      </div>
     </div>
 
     <UModal :open="!!editing" title="Sửa người dùng" :description="editing?.email" @update:open="v => { if (!v) editing = null }">

@@ -383,6 +383,16 @@ insert into categories (name, sort_order) values
   ('Trà - Cà phê', 5), ('Nước tăng lực', 6), ('Khác', 99);
 ```
 
+## 6b. Migration 0006–0008: hàng hoá (M2)
+
+| File | Nội dung |
+|---|---|
+| `0006_catalog.sql` | `products.search_text` (chuỗi không dấu do app ghi — tìm kiếm), `product_units.is_active` (đơn vị **ẩn chứ không xoá** vì `price_history` tham chiếu), thu hồi quyền DELETE trên `product_units`, index theo danh mục / ngày tạo, dãy mã `SP` |
+| `0007_product_max_stock.sql` | `products.max_stock` (tuỳ chọn, ≥ 0) — dự phòng cho gợi ý số lượng nhập |
+| `0008_products_search_index.sql` | Index `search_text` |
+
+> 0006/0007 đã được áp lên Supabase từ phiên làm việc 30/11/2026 nhưng file gốc bị mất; ngày 01/12/2026 đã **viết lại** cho khớp đúng cấu trúc trên Supabase (đối chiếu cột, ràng buộc, index, quyền).
+
 ## 7. Cách chạy migration (✅ làm ở M1)
 
 Migration là **file SQL thuần** trong `db/migrations/` (nguồn gốc duy nhất). Drizzle chỉ dùng để đọc ngược cấu trúc ra TypeScript.

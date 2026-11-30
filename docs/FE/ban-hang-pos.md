@@ -70,8 +70,8 @@ interface CartState {
 
 ### 4.1 Nút tiền nhanh (`QuickCash`)
 
-Từ `total`, gợi ý **tối đa 4 nút**: `Đủ tiền` + các mức làm tròn lên khác nhau trong `[10k, 20k, 50k, 100k, 200k, 500k]`, bỏ mức trùng nhau.
-Ví dụ `total = 32.000` → `[Đủ tiền] [50.000] [100.000] [200.000]`. Chạm nút nào thì đặt `cashReceived` = mức đó và hiện ngay **tiền thối**.
+Từ `total`, gợi ý **tối đa 4 nút**: `Đủ tiền` + 3 mức làm tròn lên nhỏ nhất (lớn hơn tổng) theo các mệnh giá `[10k, 20k, 50k, 100k, 200k, 500k]` — hàm `quickCashOptions()` trong `shared/core/pricing.ts`.
+Ví dụ `total = 32.000` → `[Đủ tiền] [40k] [50k] [100k]`; `240.000` → `[Đủ tiền] [250k] [300k] [400k]`. Chạm nút nào thì đặt `cashReceived` = mức đó và hiện ngay **tiền thối**.
 
 ### 4.2 Gửi hoá đơn: chống trùng và xử lý lỗi
 
