@@ -3,7 +3,7 @@
 | Lệnh | Chạy gì | Khi nào |
 |---|---|---|
 | `pnpm test:unit` | Vitest cho `shared/core` + service đã thay DB bằng bản giả | Mỗi lần lưu file (watch) và trong CI |
-| `pnpm test:integration` | Vitest + Testcontainers: PostgreSQL thật, chạy đủ migration | Trước khi push và trong CI |
+| `pnpm test:integration` | Vitest + PostgreSQL 17 thật, chạy đủ migration. **Máy nhà & CI:** Testcontainers (Docker). **Máy công ty:** `embedded-postgres` (không cần Docker/admin) | Trước khi push và trong CI |
 
 ## 1. Unit test (`tests/unit/`)
 
@@ -18,17 +18,52 @@
 
 ## 2. Integration test (PostgreSQL thật)
 
+Chọn nơi chạy PostgreSQL bằng biến môi trường `TEST_PG`:
+
+| `TEST_PG` | Dùng khi | Chạy bằng |
+|---|---|---|
+| `docker` (mặc định) | Máy nhà, GitHub Actions | Testcontainers, image `postgres:17` |
+| `embedded` | Máy công ty | `embedded-postgres` 17, cổng **54329** (khác 5432 để không đụng DB dev đang chạy), dữ liệu tạm, xoá sau khi test xong |
+
+Máy công ty đặt một lần trong `.env.test.local` (không commit, đã có trong `.gitignore` qua `.env.*`): `TEST_PG=embedded`.
+
 ```ts
 // tests/integration/setup.ts
-import { PostgreSqlContainer } from '@testcontainers/postgresql'
-export async function setup() {
+import fs from 'node:fs'
+
+// Vitest không tự nạp file này vào process.env. Máy nhà/CI không có file → bỏ qua
+if (fs.existsSync('.env.test.local')) process.loadEnvFile('.env.test.local')
+
+async function startPostgres(): Promise<{ url: string; stop: () => Promise<unknown> }> {
+  if (process.env.TEST_PG === 'embedded') {
+    // Máy công ty: không có Docker
+    const { default: EmbeddedPostgres } = await import('embedded-postgres')
+    const dir = './.pgdata-test'
+    fs.rmSync(dir, { recursive: true, force: true })
+    const db = new EmbeddedPostgres({ databaseDir: dir, user: 'postgres', password: 'test', port: 54329, persistent: false })
+    await db.initialise()
+    await db.start()
+    await db.createDatabase('taphoa_test')
+    return { url: 'postgres://postgres:test@localhost:54329/taphoa_test', stop: () => db.stop() }
+  }
+  // Máy nhà + CI: Docker
+  const { PostgreSqlContainer } = await import('@testcontainers/postgresql')
   const pg = await new PostgreSqlContainer('postgres:17').start()
+  return { url: pg.getConnectionUri(), stop: () => pg.stop() }
+}
+
+export async function setup() {
+  const { url, stop } = await startPostgres()
   // 1. chạy scripts/dev-auth-stub.sql  2. chạy toàn bộ migration trong drizzle/
   // 3. tạo sẵn 1 owner + 1 seller  4. test kết nối bằng user taphoa_app (KHÔNG dùng postgres)
-  process.env.TEST_DATABASE_URL = pg.getConnectionUri()
-  return () => pg.stop()
+  process.env.TEST_DATABASE_URL = url
+  return stop
 }
 ```
+
+- Hai nhánh đều trả về một chuỗi kết nối, nên **các file test không cần biết đang chạy trên Docker hay embedded**.
+- Dùng `import()` động, nên máy công ty không bị lỗi vì thiếu Docker, máy nhà cũng không khởi động `embedded-postgres` thừa.
+- Thêm `.pgdata-test/` vào `.gitignore`.
 
 ### 2.1 Nghiệp vụ
 

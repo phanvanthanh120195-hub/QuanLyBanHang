@@ -48,7 +48,20 @@ pnpm add -D drizzle-kit wrangler nuxt-security
 
 # 4. Kiểm thử
 pnpm add -D vitest @vue/test-utils @nuxt/test-utils @testcontainers/postgresql @playwright/test
+
+# 5. PostgreSQL không cần Docker (cho máy công ty, cài trên cả 2 máy cũng không sao)
+pnpm add -D embedded-postgres@17.9.0-beta.17 pg
 ```
+
+**Máy nhà và máy công ty khác nhau ở đâu?** Chỉ khác cách bật PostgreSQL ở máy, còn code, chuỗi kết nối và lệnh test giống nhau:
+
+| | Máy nhà | Máy công ty (không có quyền admin) |
+|---|---|---|
+| PostgreSQL dev | Docker: `docker compose -f docker-compose.dev.yml up -d` | `pnpm db:embedded` |
+| Test tích hợp | Testcontainers (mặc định) | `TEST_PG=embedded` trong `.env.test.local` |
+| Diễn tập khôi phục sao lưu | ✅ Làm ở đây | Không nên (không để khoá giải mã trên máy công ty) |
+
+Chi tiết: [BE/trien-khai.md §1](BE/trien-khai.md#1-chạy-ở-máy-dev), [BE/kiem-thu.md §2](BE/kiem-thu.md#2-integration-test-postgresql-thật). Ở máy công ty nhớ thêm `allowBuilds` cho `@embedded-postgres/windows-x64` vào `pnpm-workspace.yaml` (pnpm chặn script cài đặt mặc định).
 
 Cấu hình `nuxt.config.ts` tối thiểu:
 

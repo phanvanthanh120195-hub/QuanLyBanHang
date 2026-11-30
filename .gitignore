@@ -6,6 +6,8 @@
 *.dump.age
 backups/
 .pgdata/
+.pgdata-embedded/
+.pgdata-test/
 
 # Build & công cụ
 node_modules/

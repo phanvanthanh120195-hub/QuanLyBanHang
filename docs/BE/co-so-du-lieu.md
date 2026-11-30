@@ -391,7 +391,7 @@ insert into categories (name, sort_order) values
 | Sinh migration | `pnpm drizzle-kit generate` → file SQL trong `drizzle/` |
 | Phần Drizzle không sinh được (trigger, role, RLS, GRANT) | `pnpm drizzle-kit generate --custom --name=roles_rls` rồi dán SQL ở §4–§6 vào |
 | Chạy migration | `pnpm drizzle-kit migrate` với `MIGRATION_DATABASE_URL` (user `postgres`). **Sao lưu trước khi chạy** |
-| Dev ở máy | PostgreSQL trong Docker. Tạo sẵn schema `auth` giả với bảng `auth.users(id uuid primary key, email text)` để khoá ngoại chạy được |
+| Dev ở máy | PostgreSQL 17 trong Docker (máy nhà) hoặc `embedded-postgres` (máy công ty, không cần admin), xem [trien-khai.md §1](trien-khai.md#1-chạy-ở-máy-dev). Tạo sẵn schema `auth` giả với bảng `auth.users(id uuid primary key, email text)` để khoá ngoại chạy được |
 
 Ví dụ một bảng trong Drizzle:
 
