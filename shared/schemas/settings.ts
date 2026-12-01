@@ -26,3 +26,8 @@ export interface ShopSettings {
 }
 /** Người bán chỉ nhận các khoá này */
 export type PublicSettings = Pick<ShopSettings, 'shopName' | 'sellerMaxDiscount' | 'sellerCanPurchase'>
+
+/** Khoảng ngày báo cáo (ngày kinh doanh giờ VN, gồm 2 đầu), tối đa 366 ngày */
+export const reportRangeQuery = z.object({ from: z.iso.date(), to: z.iso.date() })
+  .refine(v => v.from <= v.to, { message: 'Ngày bắt đầu phải trước ngày kết thúc', path: ['from'] })
+  .refine(v => (Date.parse(v.to) - Date.parse(v.from)) / 86400000 < 366, { message: 'Tối đa 366 ngày', path: ['to'] })

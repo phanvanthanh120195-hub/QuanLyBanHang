@@ -69,7 +69,8 @@ export default defineNuxtConfig({
       scan: true,
       // Khai báo sẵn icon dùng trong menu/trang mới — chế độ dev chỉ quét icon lúc khởi động
       icons: ['lucide:undo-2', 'lucide:folder-tree', 'lucide:hand-coins', 'lucide:list-checks', 'lucide:map-pin', 'lucide:package-x', 'lucide:lock',
-        'lucide:image', 'lucide:image-plus', 'lucide:image-up', 'lucide:trash-2', 'lucide:circle-play', 'lucide:loader-circle', 'lucide:chevron-down', 'lucide:chevron-up', 'lucide:info'],
+        'lucide:image', 'lucide:image-plus', 'lucide:image-up', 'lucide:trash-2', 'lucide:circle-play', 'lucide:loader-circle', 'lucide:chevron-down', 'lucide:chevron-up', 'lucide:info', 'lucide:cup-soda',
+        'lucide:file-spreadsheet', 'lucide:calendar-check', 'lucide:trending-down', 'lucide:printer'],
     },
   },
 

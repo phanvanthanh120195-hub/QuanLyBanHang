@@ -2,7 +2,7 @@
  * Ảnh sản phẩm + thông tin thêm (thương hiệu, vị trí, trọng lượng, tồn tối đa) — PostgreSQL thật, role taphoa_app.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { createProduct, getProduct, listProducts, updateProduct, type Actor } from '../../server/services/catalog'
+import { createProduct, getProduct, listProducts, posCatalog, updateProduct, type Actor } from '../../server/services/catalog'
 import { getProductImage, removeProductImage, setProductImage } from '../../server/services/product-image'
 import { productCreateSchema, productImageSchema, productListQuery, productUpdateSchema } from '../../shared/schemas/catalog'
 import { startTestDb, type TestDb } from './helpers'
@@ -51,6 +51,8 @@ describe('ảnh sản phẩm', () => {
     expect(await setProductImage(t.app, id, { mime: 'image/jpeg', data: jpeg.toString('base64') }, owner)).toBe(2)
     expect((await getProductImage(t.app, id)).mime).toBe('image/jpeg')
     expect((await getProduct(t.app, id, true)).imageVersion).toBe(2)
+    // Màn hình bán hàng nhận imageVersion để hiện ảnh trên ô sản phẩm
+    expect((await posCatalog(t.app)).products.find(x => x.id === id)).toMatchObject({ imageVersion: 2 })
   })
 
   it('đổi ảnh KHÔNG đổi version khoá lạc quan của sản phẩm (form đang mở vẫn lưu được)', async () => {

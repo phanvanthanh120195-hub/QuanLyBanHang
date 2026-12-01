@@ -278,6 +278,8 @@
 | Method | Đường dẫn | Quyền | GĐ | Mô tả |
 |---|---|---|---|---|
 | GET | `/api/reports/end-of-day?date=` | O đủ; S chỉ số đơn + doanh thu **của mình** | 1 | Báo cáo cuối ngày |
+| GET | `/api/reports/summary?from=&to=` | O | 1 | Báo cáo theo khoảng (Hôm nay / 7 / 30 ngày / tháng; tối đa 366 ngày). Cùng dạng với end-of-day + `byDay[]` (doanh thu thuần, lãi, số đơn từng ngày) + `previous` (kỳ trước liền kề cùng số ngày) |
+| GET | `/api/reports/export?from=&to=` | O | 1 | `{ summary, products[], invoices[], returns[] }` — FE ghi file .xlsx (write-excel-file, ngay trên trình duyệt) |
 | GET | `/api/reports/kpi?date=` | O | 2 | 4 thẻ KPI so với hôm qua |
 | GET | `/api/reports/revenue?range=&groupBy=` | O | 2 | `range`: `today`, `yesterday`, `last7days`, `thisMonth`, `lastMonth`. `groupBy`: `hour`, `day`, `weekday` |
 | GET | `/api/reports/top-products?range=&metric=&take=10` | O | 2 | `metric`: `quantity`, `revenue`, `profit` |

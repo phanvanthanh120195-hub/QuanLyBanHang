@@ -32,6 +32,14 @@ function increase(key: string, qty: number) {
   if (err) toast.add({ title: err, color: 'warning', icon: 'i-lucide-package-x', duration: 2500 })
 }
 function pickCash(v: number | null) { cart.method = 'cash'; cart.cashReceived = v }
+
+// Ô "Khách đưa": gõ số tiền → tự chuyển sang tiền mặt; xoá trắng = khách đưa đủ
+const cashInput = computed<number | null>({
+  get: () => (cart.method === 'cash' ? cart.cashReceived : null),
+  set: (v) => { cart.method = 'cash'; cart.cashReceived = v && v > 0 ? v : null },
+})
+const missing = computed(() => Math.max(0, total.value - received.value))
+function onCashEnter() { if (!short.value && !cart.isEmpty) emit('pay') }
 </script>
 
 <template>
@@ -90,7 +98,16 @@ function pickCash(v: number | null) { cart.method = 'cash'; cart.cashReceived = 
         @click="cart.method = 'transfer'; cart.cashReceived = null"
       ><UIcon name="i-lucide-landmark" class="size-4" />Chuyển khoản</button>
 
-      <p v-if="cart.method === 'cash' && !cart.isEmpty" class="flex items-baseline justify-between rounded-xl bg-awning-soft/40 px-3 py-2" data-testid="change">
+      <div v-if="cart.method === 'cash' && !cart.isEmpty" class="flex items-center gap-3" @keydown.enter.prevent="onCashEnter">
+        <label for="cash-received" class="shrink-0 font-semibold text-slate-600">Khách đưa</label>
+        <CommonMoneyInput id="cash-received" v-model="cashInput" :placeholder="formatVnd(total)" size="xl" data-testid="cash-input" />
+      </div>
+
+      <p v-if="cart.method === 'cash' && !cart.isEmpty && short" class="flex items-baseline justify-between rounded-xl bg-red-50 px-3 py-2" data-testid="change">
+        <span class="font-semibold text-red-800">Còn thiếu</span>
+        <span class="money text-2xl font-extrabold text-red-700">{{ formatVnd(missing) }}đ</span>
+      </p>
+      <p v-else-if="cart.method === 'cash' && !cart.isEmpty" class="flex items-baseline justify-between rounded-xl bg-awning-soft/40 px-3 py-2" data-testid="change">
         <span class="font-semibold text-amber-900">Thối lại</span>
         <span class="money text-2xl font-extrabold text-amber-900">{{ formatVnd(change) }}đ</span>
       </p>

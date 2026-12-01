@@ -371,7 +371,7 @@ export async function posCatalog(db: Exec): Promise<PosCatalog> {
 
   const products = await db.select({
     id: p.id, name: p.name, categoryId: p.categoryId, baseUnit: p.baseUnit, barcode: p.barcode,
-    salePrice: p.salePrice, stockQty: p.stockQty, minStock: p.minStock, isQuickPick: p.isQuickPick,
+    salePrice: p.salePrice, stockQty: p.stockQty, minStock: p.minStock, isQuickPick: p.isQuickPick, imageVersion: p.imageVersion,
   }).from(p).where(eq(p.isActive, true)).orderBy(asc(p.name))
 
   // Chỉ đơn vị BÁN được (có giá bán) — đơn vị chỉ dùng khi nhập hàng không hiện ở quầy

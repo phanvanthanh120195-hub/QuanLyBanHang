@@ -29,7 +29,8 @@ export async function setProductImage(db: Db, id: number, input: { mime: Mime; d
   if (!matchesMime(data, input.mime)) throw appError('VALIDATION_ERROR', 'File không phải ảnh hợp lệ')
 
   return db.transaction(async (tx) => {
-    const [row] = await tx.update(p).set({ imageVersion: sql`coalesce(${p.imageVersion}, 0) + 1` })
+    // updatedAt đổi → catalogVersion của màn hình bán hàng đổi → máy bán hàng tải ảnh mới
+    const [row] = await tx.update(p).set({ imageVersion: sql`coalesce(${p.imageVersion}, 0) + 1`, updatedAt: sql`now()` })
       .where(eq(p.id, id)).returning({ imageVersion: p.imageVersion })
     if (!row) throw appError('NOT_FOUND', 'Không có sản phẩm này')
     await tx.insert(img).values({ productId: id, mime: input.mime, data })
@@ -45,7 +46,7 @@ export async function setProductImage(db: Db, id: number, input: { mime: Mime; d
 /** Gỡ ảnh */
 export async function removeProductImage(db: Db, id: number, actor: Actor): Promise<void> {
   await db.transaction(async (tx) => {
-    const [row] = await tx.update(p).set({ imageVersion: null }).where(eq(p.id, id)).returning({ id: p.id })
+    const [row] = await tx.update(p).set({ imageVersion: null, updatedAt: sql`now()` }).where(eq(p.id, id)).returning({ id: p.id })
     if (!row) throw appError('NOT_FOUND', 'Không có sản phẩm này')
     await tx.delete(img).where(eq(img.productId, id))
     await insertAudit(tx, actor.ip, { userId: actor.userId, action: 'ProductImage', entity: 'products', entityId: String(id), newValues: { removed: true } })

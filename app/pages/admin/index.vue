@@ -41,7 +41,7 @@ const steps = [
   <template v-else-if="report && !fresh">
     <div class="mb-3 flex items-center justify-between">
       <h2 class="text-lg font-bold">Hôm nay</h2>
-      <UButton to="/admin/reports/end-of-day" label="Báo cáo đầy đủ" trailing-icon="i-lucide-arrow-right" color="neutral" variant="ghost" />
+      <UButton to="/admin/reports" label="Báo cáo đầy đủ" trailing-icon="i-lucide-arrow-right" color="neutral" variant="ghost" />
     </div>
     <AdminEndOfDayReport :report="report" />
   </template>

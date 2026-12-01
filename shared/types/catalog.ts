@@ -76,6 +76,8 @@ export interface PosCatalog {
     stockQty: number
     minStock: number
     isQuickPick: boolean
+    /** null = chưa có ảnh */
+    imageVersion: number | null
     units: { id: number; unitName: string; factor: number; barcode: string | null; salePrice: number | null }[]
   }[]
 }

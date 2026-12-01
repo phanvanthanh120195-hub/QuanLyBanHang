@@ -15,7 +15,7 @@ const groups: { title: string; items: MenuItem[] }[] = [
     { to: '/admin/purchases', label: 'Nhập hàng', icon: 'i-lucide-truck' },
   ] },
   { title: 'Quản lý', items: [
-    { to: '/admin/reports/end-of-day', label: 'Báo cáo', icon: 'i-lucide-chart-column' },
+    { to: '/admin/reports', label: 'Báo cáo', icon: 'i-lucide-chart-column' },
     { to: '/admin/users', label: 'Người dùng', icon: 'i-lucide-users' },
     { to: '/admin/settings', label: 'Cài đặt', icon: 'i-lucide-settings' },
   ] },
@@ -110,6 +110,7 @@ const initial = computed(() => (auth.user?.displayName ?? '?').trim().charAt(0).
       </header>
 
       <main class="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 md:px-8 md:pb-10 md:pt-8" :class="route.meta.focus ? 'pb-8' : 'pb-28'">
+        <AdminMonthEndNotice v-if="auth.user?.role === 'owner'" />
         <slot />
       </main>
     </div>

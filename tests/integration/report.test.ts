@@ -6,7 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { businessDate } from '../../shared/core/business-date'
 import { createProduct, type Actor } from '../../server/services/catalog'
 import { createPurchase } from '../../server/services/purchase'
-import { endOfDay } from '../../server/services/report'
+import { endOfDay, reportExport, reportSummary } from '../../server/services/report'
+import { addDays } from '../../shared/core/report-range'
 import { cancelSale, createSale } from '../../server/services/sale'
 import { getAllSettings, getSetting, publicSettings, updateSettings } from '../../server/utils/settings'
 import { saleCreateSchema } from '../../shared/schemas/sale'
@@ -17,6 +18,7 @@ import { startTestDb, type TestDb } from './helpers'
 let t: TestDb
 let owner: Actor
 let seller: Actor
+let cokeId: number
 
 const sale = (productId: number, quantity: number, price: number, extra: Record<string, unknown> = {}) => saleCreateSchema.parse({
   requestId: randomUUID(), lines: [{ productId, unitId: null, quantity }], expectedTotal: quantity * price,
@@ -31,6 +33,7 @@ beforeAll(async () => {
   seller = { userId: s!.id as string, isOwner: false, ip: null }
 
   const coke = await createProduct(t.app, { name: 'Coca', baseUnit: 'lon', salePrice: 10000, openingStock: 50, costPrice: 8000, minStock: 10 }, owner)
+  cokeId = coke.id
   const tiger = await createProduct(t.app, { name: 'Tiger', baseUnit: 'lon', salePrice: 19000, openingStock: 5, costPrice: 16000, minStock: 24 }, owner)
 
   await createSale(t.app, sale(coke.id, 3, 10000), seller)                                     // 30.000, lãi 6.000
@@ -95,5 +98,49 @@ describe('cài đặt', () => {
     const coke = Number((await t.admin`select id from products where name = 'Coca'`)[0]!.id)
     const r = await createSale(t.app, sale(coke, 1, 10000, { discount: 2000, expectedTotal: 8000, payment: { cash: 8000, transfer: 0, debt: 0 } }), seller)
     expect(r.total).toBe(8000)
+  })
+})
+
+describe('báo cáo theo khoảng ngày (7 ngày / 30 ngày / tháng) + xuất Excel', () => {
+  const today = businessDate()
+  let base: EndOfDayOwner          // số liệu hôm nay (các test trước có thể đã bán thêm)
+  // Đưa 1 hoá đơn về 3 ngày trước, 1 hoá đơn về 10 ngày trước (thuộc "kỳ trước" của 7 ngày)
+  beforeAll(async () => {
+    base = await reportSummary(t.app, today, today)
+    const a = await createSale(t.app, sale(cokeId, 2, 10000), owner)
+    await t.admin`update invoices set business_date = ${addDays(today, -3)}::date where id = ${a.id}`
+    const b = await createSale(t.app, sale(cokeId, 1, 10000), owner)
+    await t.admin`update invoices set business_date = ${addDays(today, -10)}::date where id = ${b.id}`
+  })
+
+  it('7 ngày: đủ 7 mốc ngày, tổng = cộng các ngày, có kỳ trước để so sánh', async () => {
+    const r = await reportSummary(t.app, addDays(today, -6), today)
+    expect(r).toMatchObject({
+      from: addDays(today, -6), to: today, days: 7,
+      invoiceCount: base.invoiceCount + 1, netRevenue: base.netRevenue + 20000, grossProfit: base.grossProfit + 4000,
+    })
+    expect(r.byDay.map(d => d.date)).toEqual(Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)))
+    expect(r.byDay.find(d => d.date === addDays(today, -3))).toEqual({ date: addDays(today, -3), revenue: 20000, profit: 4000, count: 1 })
+    expect(r.byDay.reduce((s, d) => s + d.revenue, 0)).toBe(r.netRevenue)
+    expect(r.byDay.reduce((s, d) => s + d.profit, 0)).toBe(r.grossProfit)
+    expect(r.previous).toEqual({ from: addDays(today, -13), to: addDays(today, -7), netRevenue: 10000, grossProfit: 2000, invoiceCount: 1 })
+  })
+
+  it('hôm nay vẫn chỉ tính hôm nay; báo cáo cuối ngày = khoảng 1 ngày', async () => {
+    const r = await endOfDay(t.app, undefined, owner) as EndOfDayOwner
+    expect(r).toMatchObject({ days: 1, from: today, to: today, netRevenue: base.netRevenue, invoiceCount: base.invoiceCount })
+    expect(r.byDay).toEqual([{ date: today, revenue: base.netRevenue, profit: base.grossProfit, count: base.invoiceCount }])
+  })
+
+  it('xuất Excel: đủ mặt hàng, mọi hoá đơn (kể cả huỷ), số liệu khớp tổng quan', async () => {
+    const x = await reportExport(t.app, addDays(today, -29), today)
+    expect(x.summary.days).toBe(30)
+    expect(x.products.map(p => p.name).sort()).toEqual(['Coca', 'Tiger'])
+    expect(x.products.every(p => /^SP/.test(p.code))).toBe(true)
+    expect(x.invoices).toHaveLength(base.invoiceCount + base.cancelledCount + 2)
+    expect(x.invoices.filter(i => i.status === 'cancelled')).toEqual([expect.objectContaining({ code: 'HD000004', cancelReason: 'Bấm nhầm số lượng' })])
+    const completed = x.invoices.filter(i => i.status === 'completed')
+    expect(completed.reduce((s, i) => s + i.total, 0)).toBe(x.summary.netRevenue)
+    expect(x.returns).toEqual([])
   })
 })
