@@ -2,7 +2,7 @@
 /**
  * Giỏ hàng + thanh toán (FE/ban-hang-pos.md §3–4). Dùng ở cột phải (máy tính) và bảng trượt (điện thoại).
  */
-import { CASH_BILLS, quickCashOptions } from '#shared/core/pricing'
+import { CASH_BILLS } from '#shared/core/pricing'
 
 const props = defineProps<{ submitting: boolean; retryable: boolean }>()
 const emit = defineEmits<{ pay: [] }>()
@@ -10,7 +10,6 @@ const cart = useCartStore()
 const toast = useToast()
 
 const total = computed(() => cart.totals.total)
-const options = computed(() => quickCashOptions(total.value))
 const received = computed(() => cart.cashReceived ?? total.value)
 const change = computed(() => Math.max(0, received.value - total.value))
 const short = computed(() => cart.method === 'cash' && received.value < total.value)
@@ -80,6 +79,7 @@ function onCashEnter() { if (!short.value && !cart.isEmpty) emit('pay') }
         <span class="money text-3xl font-extrabold" data-testid="cart-total">{{ formatVnd(total) }}<span class="text-lg">đ</span></span>
       </div>
 
+      <!-- Cố định: Đủ tiền + các tờ tiền. Bấm tờ nào cộng dồn tờ đó vào "Khách đưa" (100k + 50k = 150k) -->
       <div class="grid grid-cols-4 gap-2" role="group" aria-label="Khách đưa">
         <button
           type="button" class="h-12 rounded-xl border text-sm font-bold"
@@ -87,23 +87,10 @@ function onCashEnter() { if (!short.value && !cart.isEmpty) emit('pay') }
           @click="pickCash(null)"
         >Đủ tiền</button>
         <button
-          v-for="v in options" :key="v" type="button" class="money h-12 rounded-xl border text-sm font-bold"
-          :class="cart.method === 'cash' && cart.cashReceived === v ? 'border-brand-600 bg-brand-700 text-white' : 'border-paper-line bg-paper'"
-          @click="pickCash(v)"
-        >{{ formatVndShort(v) }}</button>
-      </div>
-      <!-- Khách đưa nhiều tờ lẻ: bấm từng tờ để cộng dồn -->
-      <div class="grid grid-cols-5 gap-2" role="group" aria-label="Cộng tiền khách đưa">
-        <button
           v-for="b in CASH_BILLS" :key="b" type="button" :disabled="cart.isEmpty"
-          class="money h-11 rounded-xl border border-paper-line bg-paper text-sm font-bold active:bg-white disabled:opacity-40"
+          class="money h-12 rounded-xl border border-paper-line bg-paper text-sm font-bold active:bg-white disabled:opacity-40"
           :aria-label="`Cộng ${formatVnd(b)} đồng vào tiền khách đưa`" @click="cart.addCash(b)"
-        >+{{ formatVndShort(b) }}</button>
-        <button
-          type="button" :disabled="cart.isEmpty || !cart.cashReceived"
-          class="h-11 rounded-xl border border-paper-line text-sm font-semibold text-slate-500 active:bg-paper disabled:opacity-40"
-          aria-label="Xoá tiền khách đưa" @click="cart.resetCash()"
-        >Xoá</button>
+        >{{ formatVndShort(b) }}</button>
       </div>
       <button
         type="button" class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border text-sm font-bold"

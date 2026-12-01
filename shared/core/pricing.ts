@@ -29,7 +29,7 @@ export function changeDue(cashReceived: Vnd, cashAmount: Vnd): Vnd {
 const BILLS = [10_000, 20_000, 50_000, 100_000, 200_000, 500_000]
 
 /** Tờ lẻ để cộng dồn tiền khách đưa ở màn hình bán hàng */
-export const CASH_BILLS = [1_000, 2_000, 5_000, 10_000] as const
+export const CASH_BILLS = [1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000] as const
 
 /**
  * Gợi ý nút tiền nhanh (FE/ban-hang-pos.md §4.1): làm tròn lên theo các mệnh giá tiền giấy,
