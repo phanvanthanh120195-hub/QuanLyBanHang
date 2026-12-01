@@ -92,6 +92,19 @@ function onCashEnter() { if (!short.value && !cart.isEmpty) emit('pay') }
           @click="pickCash(v)"
         >{{ formatVndShort(v) }}</button>
       </div>
+      <!-- Khách đưa nhiều tờ lẻ: bấm từng tờ để cộng dồn -->
+      <div class="grid grid-cols-5 gap-2" role="group" aria-label="Cộng tiền khách đưa">
+        <button
+          v-for="b in CASH_BILLS" :key="b" type="button" :disabled="cart.isEmpty"
+          class="money h-11 rounded-xl border border-paper-line bg-paper text-sm font-bold active:bg-white disabled:opacity-40"
+          :aria-label="`Cộng ${formatVnd(b)} đồng vào tiền khách đưa`" @click="cart.addCash(b)"
+        >+{{ formatVndShort(b) }}</button>
+        <button
+          type="button" :disabled="cart.isEmpty || !cart.cashReceived"
+          class="h-11 rounded-xl border border-paper-line text-sm font-semibold text-slate-500 active:bg-paper disabled:opacity-40"
+          aria-label="Xoá tiền khách đưa" @click="cart.resetCash()"
+        >Xoá</button>
+      </div>
       <button
         type="button" class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border text-sm font-bold"
         :class="cart.method === 'transfer' ? 'border-sky-600 bg-sky-600 text-white' : 'border-paper-line bg-paper text-slate-700'"
@@ -101,13 +114,6 @@ function onCashEnter() { if (!short.value && !cart.isEmpty) emit('pay') }
       <div v-if="cart.method === 'cash' && !cart.isEmpty" class="flex items-center gap-3" @keydown.enter.prevent="onCashEnter">
         <label for="cash-received" class="shrink-0 font-semibold text-slate-600">Khách đưa</label>
         <CommonMoneyInput id="cash-received" v-model="cashInput" :placeholder="formatVnd(total)" size="xl" data-testid="cash-input" />
-      </div>
-      <div v-if="cart.method === 'cash' && !cart.isEmpty" class="grid grid-cols-5 gap-1.5 md:hidden" role="group" aria-label="Cộng tiền khách đưa">
-        <button
-          v-for="b in CASH_BILLS" :key="b" type="button" class="money h-10 rounded-lg border border-paper-line bg-paper text-sm font-bold active:bg-white"
-          @click="cart.addCash(b)"
-        >+{{ formatVndShort(b) }}</button>
-        <button type="button" class="h-10 rounded-lg border border-paper-line text-sm text-slate-500 active:bg-paper" aria-label="Xoá tiền khách đưa" @click="cart.resetCash()">Xoá</button>
       </div>
 
       <p v-if="cart.method === 'cash' && !cart.isEmpty && short" class="flex items-baseline justify-between rounded-xl bg-red-50 px-3 py-2" data-testid="change">
