@@ -86,7 +86,7 @@ function again() {
 </script>
 
 <template>
-  <div class="mx-auto max-w-4xl">
+  <div>
     <UButton to="/admin/purchases" icon="i-lucide-arrow-left" label="Nhập hàng" color="neutral" variant="link" class="mb-2 -ms-2.5" />
 
     <!-- ===== Đã lưu: tồn kho trước → sau, giá vốn mới ===== -->
@@ -172,7 +172,7 @@ function again() {
         </section>
 
         <div class="fixed inset-x-0 bottom-0 z-20 border-t border-paper-line bg-white/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:static md:border-0 md:bg-transparent md:p-0">
-          <div class="mx-auto flex max-w-4xl items-center gap-3 md:justify-end">
+          <div class="mx-auto flex max-w-6xl items-center gap-3 md:justify-end">
             <p class="money flex-1 text-lg font-bold md:hidden">{{ formatVnd(total) }}đ</p>
             <UButton to="/admin/purchases" label="Huỷ" color="neutral" variant="outline" size="xl" class="hidden md:inline-flex" />
             <UButton label="Lưu phiếu nhập" icon="i-lucide-check" size="xl" :loading="saving" :disabled="!lines.length" class="justify-center" @click="save" />

@@ -10,13 +10,13 @@ const toast = useToast()
 const { data, status, refresh } = await useAsyncData('settings', () => api.get<ShopSettings>('/api/settings'), { server: false })
 
 const form = reactive({
-  shopName: '', allowNegativeStock: true, sellerMaxDiscount: 0 as number | null, sellerCanPurchase: false,
+  shopName: '', sellerMaxDiscount: 0 as number | null, sellerCanPurchase: false,
   hasBank: false, bin: '', accountNo: '', accountName: '',
 })
 watch(data, (s) => {
   if (!s) return
   Object.assign(form, {
-    shopName: s.shopName, allowNegativeStock: s.allowNegativeStock, sellerMaxDiscount: s.sellerMaxDiscount,
+    shopName: s.shopName, sellerMaxDiscount: s.sellerMaxDiscount,
     sellerCanPurchase: s.sellerCanPurchase, hasBank: !!s.bankAccount,
     bin: s.bankAccount?.bin ?? '', accountNo: s.bankAccount?.accountNo ?? '', accountName: s.bankAccount?.accountName ?? '',
   })
@@ -35,7 +35,7 @@ const errors = ref<Record<string, string>>({})
 async function save() {
   errors.value = {}
   const body = {
-    shopName: form.shopName, allowNegativeStock: form.allowNegativeStock, sellerMaxDiscount: form.sellerMaxDiscount ?? 0,
+    shopName: form.shopName, sellerMaxDiscount: form.sellerMaxDiscount ?? 0,
     sellerCanPurchase: form.sellerCanPurchase,
     bankAccount: form.hasBank ? { bin: form.bin, accountNo: form.accountNo, accountName: form.accountName } : null,
   }
@@ -55,7 +55,7 @@ async function save() {
 </script>
 
 <template>
-  <div class="mx-auto max-w-3xl">
+  <div>
     <CommonPageHeader title="Cài đặt" description="Thông tin tiệm và quyền của người bán" icon="i-lucide-settings" />
 
     <div v-if="status === 'pending' && !data" class="space-y-4"><USkeleton v-for="i in 3" :key="i" class="h-40 w-full rounded-3xl" /></div>
@@ -70,10 +70,10 @@ async function save() {
 
       <section class="space-y-5 rounded-3xl border border-paper-line bg-white p-5 md:p-6">
         <h2 class="flex items-center gap-2 text-lg font-bold"><UIcon name="i-lucide-shield" class="size-5 text-brand-700" />Bán hàng & quyền người bán</h2>
-        <USwitch
-          v-model="form.allowNegativeStock" size="lg" label="Cho bán khi tồn kho không đủ (tồn âm)"
-          description="Bật: ngày đông vẫn bán được dù quên nhập phiếu — có cảnh báo, nhập bù sau. Tắt: chặn bán khi hết hàng."
-        />
+        <p class="flex items-start gap-2 rounded-2xl bg-paper px-4 py-3 text-sm text-slate-600">
+          <UIcon name="i-lucide-lock" class="mt-0.5 size-4 shrink-0 text-brand-700" />
+          Tồn kho không bao giờ âm: hết hàng thì không bán được — nhập hàng trước rồi bán.
+        </p>
         <USwitch v-model="form.sellerCanPurchase" size="lg" label="Người bán được lập phiếu nhập hàng" description="Tắt: chỉ Chủ tiệm nhập hàng." />
         <UFormField label="Người bán được giảm giá tối đa (mỗi đơn)" help="0 = không được giảm giá. Chủ tiệm không bị giới hạn." :error="errors.sellerMaxDiscount">
           <CommonMoneyInput v-model="form.sellerMaxDiscount" class="max-w-xs" />
@@ -98,7 +98,7 @@ async function save() {
       </section>
 
       <div class="fixed inset-x-0 bottom-0 z-20 border-t border-paper-line bg-white/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:static md:border-0 md:bg-transparent md:p-0">
-        <div class="mx-auto flex max-w-3xl justify-end gap-2">
+        <div class="mx-auto flex max-w-6xl justify-end gap-2">
           <UButton label="Hoàn tác" color="neutral" variant="outline" size="xl" @click="refresh()" />
           <UButton label="Lưu cài đặt" icon="i-lucide-check" size="xl" :loading="saving" class="flex-1 justify-center md:flex-none" @click="save" />
         </div>

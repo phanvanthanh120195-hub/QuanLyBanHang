@@ -2,7 +2,7 @@
  * Bán hàng — docs/BE/nghiep-vu.md §2, BE/api.md §5.
  * BR02 giá lấy từ DB · BR08 chụp tên/giá/giá vốn · BR10 chống tạo trùng · BR11 ngày kinh doanh giờ VN.
  */
-import { aliasedTable, and, asc, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm'
+import { aliasedTable, and, asc, desc, eq, gte, inArray, isNull, sql, type SQL } from 'drizzle-orm'
 import { businessDate } from '#shared/core/business-date'
 import { CASH_METHOD, CASH_TX, DOC_STATUS, STOCK_MOVEMENT } from '#shared/core/enums'
 import { vnd, type Vnd } from '#shared/core/money'
@@ -26,13 +26,14 @@ const p = schema.products
 const pu = schema.productUnits
 const cs = schema.cashSessions
 const ct = schema.cashTransactions
+const sr = schema.salesReturns
 const creator = aliasedTable(schema.userProfiles, 'creator')
 const canceller = aliasedTable(schema.userProfiles, 'canceller')
 const nowIso = () => new Date().toISOString()
 const statusOf = (n: number): 'cancelled' | 'completed' => (n === DOC_STATUS.CANCELLED ? 'cancelled' : 'completed')
 
 /** Phiên két đang mở; chưa có thì tự mở với tiền đầu ca 0 (nghiep-vu.md §2.1 bước 6). */
-async function openSessionId(tx: Tx, actor: Actor): Promise<number> {
+export async function openSessionId(tx: Tx, actor: Actor): Promise<number> {
   const find = async () => (await tx.select({ id: cs.id }).from(cs).where(isNull(cs.closedAt)).limit(1))[0]?.id
   const existing = await find()
   if (existing) return existing
@@ -137,18 +138,20 @@ export async function createSale(db: Db, input: SaleCreateInput, actor: Actor): 
         lineTotal: l.quantity * l.unitPrice - l.lineDiscount,
       })))
 
-      // 10) Trừ kho — gộp lon + thùng của cùng món; theo product_id tăng dần (tránh deadlock)
+      // 10) Trừ kho — gộp lon + thùng của cùng món; theo product_id tăng dần (tránh deadlock).
+      //     KHÔNG cho tồn âm: chỉ trừ khi đủ hàng (DB còn chặn thêm bằng CHECK stock_qty >= 0)
       const byProduct = new Map<number, number>()
       for (const l of lines) byProduct.set(l.productId, (byProduct.get(l.productId) ?? 0) + l.quantity * l.factor)
-      const allowNegative = await getSetting(tx, 'allowNegativeStock')
       const warnings: SaleWarning[] = []
       for (const productId of [...byProduct.keys()].sort((a, b) => a - b)) {
         const qty = byProduct.get(productId)!
-        const [upd] = await tx.update(p).set({ stockQty: sql`${p.stockQty} - ${qty}` }).where(eq(p.id, productId)).returning({ stockQty: p.stockQty })
         const prod = products.get(productId)!
-        if (upd!.stockQty < 0) {
-          if (!allowNegative) throw appError('BUSINESS_RULE', `"${prod.name}" không đủ hàng (còn ${upd!.stockQty + qty} ${prod.baseUnit})`)
-          warnings.push({ type: 'NEGATIVE_STOCK', productId, productName: prod.name, stockQty: upd!.stockQty })
+        const [upd] = await tx.update(p).set({ stockQty: sql`${p.stockQty} - ${qty}` })
+          .where(and(eq(p.id, productId), gte(p.stockQty, qty))).returning({ stockQty: p.stockQty })
+        if (!upd) {
+          const [cur] = await tx.select({ stockQty: p.stockQty }).from(p).where(eq(p.id, productId))
+          throw appError('BUSINESS_RULE', `"${prod.name}" không đủ hàng: còn ${cur?.stockQty ?? 0} ${prod.baseUnit}, cần ${qty}`,
+            { productId: String(productId), stockQty: String(cur?.stockQty ?? 0) })
         }
         await tx.insert(schema.stockMovements).values({
           productId, type: STOCK_MOVEMENT.SALE, qtyChange: -qty, qtyAfter: upd!.stockQty,
@@ -198,6 +201,9 @@ export async function cancelSale(db: Db, id: number, reason: string, actor: Acto
       const [exists] = await tx.select({ id: inv.id }).from(inv).where(eq(inv.id, id))
       throw exists ? appError('ALREADY_CANCELLED', 'Hoá đơn này đã huỷ trước đó') : appError('NOT_FOUND', 'Không có hoá đơn này')
     }
+    // Đã có phiếu trả hàng → huỷ nữa sẽ hoàn kho/hoàn tiền 2 lần
+    const [ret] = await tx.select({ code: sr.code }).from(sr).where(eq(sr.invoiceId, id)).limit(1)
+    if (ret) throw appError('BUSINESS_RULE', `Hoá đơn đã có phiếu trả hàng ${ret.code} — không huỷ được`)
 
     const lines = await tx.select({ productId: il.productId, qty: sql<number>`sum(${il.quantity} * ${il.factor})::int` })
       .from(il).where(eq(il.invoiceId, id)).groupBy(il.productId).orderBy(asc(il.productId))
@@ -274,15 +280,22 @@ export async function getSale(db: Exec, id: number, actor: Actor): Promise<SaleD
   const lines = await db.select({
     id: il.id, productId: il.productId, productName: il.productName, unitName: il.unitName, factor: il.factor,
     quantity: il.quantity, unitPrice: il.unitPrice, lineDiscount: il.lineDiscount, lineTotal: il.lineTotal, costPrice: il.costPrice,
+    // Ghi rõ "invoice_lines.id": truy vấn không có join thì Drizzle bỏ tên bảng → "id" sẽ bị hiểu là r.id
+    returnedQty: sql<number>`(select coalesce(sum(r.quantity), 0)::int from sales_return_lines r where r.invoice_line_id = invoice_lines.id)`,
+    returnedProfit: sql<number>`(select coalesce(sum(r.refund_amount - r.quantity * r.factor * r.cost_price), 0)::bigint from sales_return_lines r where r.invoice_line_id = invoice_lines.id)`,
   }).from(il).where(eq(il.invoiceId, id)).orderBy(asc(il.id))
 
-  // Lãi gộp (BR13) — chỉ Chủ
+  const returns = await db.select({ id: sr.id, code: sr.code, createdAt: sr.createdAt, totalRefund: sr.totalRefund })
+    .from(sr).where(eq(sr.invoiceId, id)).orderBy(asc(sr.id))
+  const returnedTotal = returns.reduce((s, r) => s + r.totalRefund, 0)
+
+  // Lãi gộp (BR13) — chỉ Chủ; trừ phần lãi của hàng khách đã trả
   const grossProfit = actor.isOwner
-    ? lines.reduce((s, l) => s + l.lineTotal - l.quantity * l.factor * l.costPrice, 0) - h.discount
+    ? lines.reduce((s, l) => s + l.lineTotal - l.quantity * l.factor * l.costPrice - Number(l.returnedProfit), 0) - h.discount
     : undefined
   return {
-    ...h, status: statusOf(h.status),
-    lines: lines.map(({ costPrice: _c, ...rest }) => rest),
+    ...h, status: statusOf(h.status), returns, returnedTotal,
+    lines: lines.map(({ costPrice: _c, returnedProfit: _r, ...rest }) => rest),
     ...(grossProfit !== undefined ? { grossProfit: vnd(grossProfit) as Vnd } : {}),
   }
 }

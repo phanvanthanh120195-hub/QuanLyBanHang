@@ -23,6 +23,12 @@ schema = header + schema.replace(
 )
 // drizzle-kit sinh sai cú pháp cho default chuỗi rỗng ('':: text) → .default(') — vá lại
 schema = schema.replaceAll(".default(')", ".default('')")
+// drizzle-kit chưa hiểu bytea → sinh unknown("cột") (không chạy được) — thay bằng kiểu tự định nghĩa
+if (schema.includes('unknown("')) {
+  schema = schema.replace(/\t*\/\/ TODO: failed to parse database type 'bytea'\n/g, '')
+    .replace(/unknown\("(\w+)"\)/g, 'bytea("$1")')
+    .replace('import { users } from "../auth-schema"', 'import { users } from "../auth-schema"\nimport { bytea } from "../custom-types"')
+}
 writeFileSync(schemaPath, schema)
 
 // relations.ts không dùng (app viết join tường minh) → xoá

@@ -20,7 +20,7 @@ function onSaved(p: ProductDetail) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-3xl">
+  <div>
     <UButton to="/admin/products" icon="i-lucide-arrow-left" label="Hàng hoá" color="neutral" variant="link" class="mb-2 -ms-2.5" />
 
     <div v-if="status === 'pending' && !product" class="space-y-4">

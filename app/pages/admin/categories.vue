@@ -58,7 +58,7 @@ async function move(i: number, dir: -1 | 1) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl">
+  <div>
     <UButton to="/admin/products" icon="i-lucide-arrow-left" label="Hàng hoá" color="neutral" variant="link" class="mb-2 -ms-2.5" />
     <CommonPageHeader title="Danh mục" description="Nhóm hàng — thứ tự này cũng là thứ tự tab ở màn hình bán hàng" icon="i-lucide-folder-tree" />
 

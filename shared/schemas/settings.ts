@@ -9,7 +9,6 @@ export const bankAccountSchema = z.object({
 
 export const settingsUpdateSchema = z.object({
   shopName: z.string().trim().min(1, 'Nhập tên tiệm').max(100, 'Tối đa 100 ký tự').optional(),
-  allowNegativeStock: z.boolean().optional(),
   sellerMaxDiscount: z.number().int('Số nguyên').min(0, 'Không được âm').max(1_000_000, 'Tối đa 1.000.000đ').optional(),
   sellerCanPurchase: z.boolean().optional(),
   bankAccount: bankAccountSchema.nullable().optional(),
@@ -21,7 +20,6 @@ export type SettingsUpdateInput = z.infer<typeof settingsUpdateSchema>
 
 export interface ShopSettings {
   shopName: string
-  allowNegativeStock: boolean
   sellerMaxDiscount: number
   sellerCanPurchase: boolean
   bankAccount: z.infer<typeof bankAccountSchema> | null

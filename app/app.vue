@@ -1,6 +1,6 @@
 <template>
   <!-- UApp: bắt buộc cho toast, tooltip, modal của Nuxt UI -->
-  <UApp :toaster="{ position: 'top-center' }">
+  <UApp :toaster="{ position: 'top-right' }">
     <NuxtPwaManifest />
     <NuxtRouteAnnouncer />
     <NuxtLayout>

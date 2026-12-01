@@ -96,7 +96,7 @@ const shown = (r: ParsedRow, f: ImportField) => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl">
+  <div>
     <UButton to="/admin/products" icon="i-lucide-arrow-left" label="Hàng hoá" color="neutral" variant="link" class="mb-2 -ms-2.5" />
     <CommonPageHeader title="Nhập từ Excel" description="Thêm hoặc cập nhật nhiều mặt hàng cùng lúc" icon="i-lucide-file-spreadsheet" />
 

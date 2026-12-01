@@ -1,21 +1,10 @@
 // ⚠️ FILE SINH TỰ ĐỘNG bởi `pnpm db:pull` — KHÔNG sửa tay. Sửa cấu trúc bằng migration trong db/migrations.
-import { pgTable, pgPolicy, bigint, varchar, text, boolean, foreignKey, unique, check, timestamp, smallint, uuid, index, integer, jsonb, uniqueIndex, date, inet } from "drizzle-orm/pg-core"
+import { pgTable, foreignKey, unique, pgPolicy, check, bigint, varchar, timestamp, smallint, text, uuid, boolean, jsonb, integer, uniqueIndex, index, date, inet } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { users } from "../auth-schema"
+import { bytea } from "../custom-types"
 
 
-
-export const suppliers = pgTable("suppliers", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "suppliers_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	name: varchar({ length: 200 }).notNull(),
-	phone: varchar({ length: 20 }),
-	note: text(),
-	isActive: boolean("is_active").default(true).notNull(),
-}, (table) => [
-	pgPolicy("backup_read", { as: "permissive", for: "select", to: ["taphoa_backup"], using: sql`true` }),
-	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
-]);
 
 export const purchaseReceipts = pgTable("purchase_receipts", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
@@ -76,39 +65,6 @@ export const customers = pgTable("customers", {
 	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
 	check("customers_debt_balance_check", sql`debt_balance >= 0`),
 	check("customers_debt_limit_check", sql`debt_limit >= 0`),
-]);
-
-export const stockMovements = pgTable("stock_movements", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "stock_movements_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	productId: bigint("product_id", { mode: "number" }).notNull(),
-	type: smallint().notNull(),
-	qtyChange: integer("qty_change").notNull(),
-	qtyAfter: integer("qty_after").notNull(),
-	refType: varchar("ref_type", { length: 30 }),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	refId: bigint("ref_id", { mode: "number" }),
-	note: text(),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	createdBy: uuid("created_by").notNull(),
-}, (table) => [
-	index("ix_stock_movements_product").using("btree", table.productId.asc().nullsLast().op("int8_ops"), table.createdAt.asc().nullsLast().op("int8_ops")),
-	foreignKey({
-			columns: [table.productId],
-			foreignColumns: [products.id],
-			name: "stock_movements_product_id_fkey"
-		}),
-	foreignKey({
-			columns: [table.createdBy],
-			foreignColumns: [users.id],
-			name: "stock_movements_created_by_fkey"
-		}),
-	pgPolicy("backup_read", { as: "permissive", for: "select", to: ["taphoa_backup"], using: sql`true` }),
-	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
-	check("stock_movements_type_check", sql`(type >= 1) AND (type <= 6)`),
-	check("stock_movements_qty_change_check", sql`qty_change <> 0`),
-	check("stock_movements_check", sql`(type <> 6) OR (note IS NOT NULL)`),
 ]);
 
 export const settings = pgTable("settings", {
@@ -338,6 +294,39 @@ export const auditLogs = pgTable("audit_logs", {
 	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
 ]);
 
+export const stockMovements = pgTable("stock_movements", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "stock_movements_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	productId: bigint("product_id", { mode: "number" }).notNull(),
+	type: smallint().notNull(),
+	qtyChange: integer("qty_change").notNull(),
+	qtyAfter: integer("qty_after").notNull(),
+	refType: varchar("ref_type", { length: 30 }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	refId: bigint("ref_id", { mode: "number" }),
+	note: text(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	createdBy: uuid("created_by").notNull(),
+}, (table) => [
+	index("ix_stock_movements_product").using("btree", table.productId.asc().nullsLast().op("int8_ops"), table.createdAt.asc().nullsLast().op("int8_ops")),
+	foreignKey({
+			columns: [table.productId],
+			foreignColumns: [products.id],
+			name: "stock_movements_product_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.createdBy],
+			foreignColumns: [users.id],
+			name: "stock_movements_created_by_fkey"
+		}),
+	pgPolicy("backup_read", { as: "permissive", for: "select", to: ["taphoa_backup"], using: sql`true` }),
+	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
+	check("stock_movements_qty_change_check", sql`qty_change <> 0`),
+	check("stock_movements_check", sql`(type <> 6) OR (note IS NOT NULL)`),
+	check("stock_movements_type_check", sql`(type >= 1) AND (type <= 7)`),
+]);
+
 export const products = pgTable("products", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "products_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
@@ -361,6 +350,10 @@ export const products = pgTable("products", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	searchText: text("search_text").default('').notNull(),
 	maxStock: integer("max_stock"),
+	brand: varchar({ length: 100 }),
+	location: varchar({ length: 100 }),
+	weight: varchar({ length: 30 }),
+	imageVersion: integer("image_version"),
 }, (table) => [
 	index("ix_products_active_quick").using("btree", table.isActive.asc().nullsLast().op("bool_ops"), table.isQuickPick.asc().nullsLast().op("bool_ops")),
 	index("ix_products_category").using("btree", table.categoryId.asc().nullsLast().op("int8_ops")),
@@ -379,6 +372,7 @@ export const products = pgTable("products", {
 	check("products_cost_price_check", sql`cost_price >= 0`),
 	check("products_min_stock_check", sql`min_stock >= 0`),
 	check("products_max_stock_check", sql`max_stock >= 0`),
+	check("products_stock_qty_check", sql`stock_qty >= 0`),
 ]);
 
 export const cashTransactions = pgTable("cash_transactions", {
@@ -580,4 +574,125 @@ export const productUnits = pgTable("product_units", {
 	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
 	check("product_units_factor_check", sql`factor > 1`),
 	check("product_units_sale_price_check", sql`sale_price >= 0`),
+]);
+
+export const suppliers = pgTable("suppliers", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "suppliers_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	name: varchar({ length: 200 }).notNull(),
+	phone: varchar({ length: 20 }),
+	note: text(),
+	isActive: boolean("is_active").default(true).notNull(),
+	code: varchar({ length: 20 }).notNull(),
+	email: varchar({ length: 200 }),
+	address: varchar({ length: 300 }),
+	province: varchar({ length: 100 }),
+	ward: varchar({ length: 100 }),
+}, (table) => [
+	uniqueIndex("ux_suppliers_code").using("btree", sql`lower((code)::text)`),
+	pgPolicy("backup_read", { as: "permissive", for: "select", to: ["taphoa_backup"], using: sql`true` }),
+	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
+]);
+
+export const salesReturns = pgTable("sales_returns", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "sales_returns_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	code: varchar({ length: 20 }).notNull(),
+	requestId: uuid("request_id").notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	invoiceId: bigint("invoice_id", { mode: "number" }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	cashSessionId: bigint("cash_session_id", { mode: "number" }),
+	businessDate: date("business_date").notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	totalRefund: bigint("total_refund", { mode: "number" }).notNull(),
+	refundMethod: smallint("refund_method").notNull(),
+	reason: varchar({ length: 500 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	createdBy: uuid("created_by").notNull(),
+}, (table) => [
+	index("ix_sales_returns_date").using("btree", table.businessDate.asc().nullsLast().op("date_ops")),
+	index("ix_sales_returns_invoice").using("btree", table.invoiceId.asc().nullsLast().op("int8_ops")),
+	foreignKey({
+			columns: [table.invoiceId],
+			foreignColumns: [invoices.id],
+			name: "sales_returns_invoice_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.cashSessionId],
+			foreignColumns: [cashSessions.id],
+			name: "sales_returns_cash_session_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.createdBy],
+			foreignColumns: [users.id],
+			name: "sales_returns_created_by_fkey"
+		}),
+	unique("sales_returns_code_key").on(table.code),
+	unique("sales_returns_request_id_key").on(table.requestId),
+	pgPolicy("backup_read", { as: "permissive", for: "select", to: ["taphoa_backup"], using: sql`true` }),
+	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
+	check("sales_returns_total_refund_check", sql`total_refund >= 0`),
+	check("sales_returns_refund_method_check", sql`refund_method = ANY (ARRAY[1, 2])`),
+]);
+
+export const salesReturnLines = pgTable("sales_return_lines", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "sales_return_lines_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	returnId: bigint("return_id", { mode: "number" }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	invoiceLineId: bigint("invoice_line_id", { mode: "number" }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	productId: bigint("product_id", { mode: "number" }).notNull(),
+	productName: varchar("product_name", { length: 200 }).notNull(),
+	unitName: varchar("unit_name", { length: 20 }).notNull(),
+	factor: integer().notNull(),
+	quantity: integer().notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	refundAmount: bigint("refund_amount", { mode: "number" }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	costPrice: bigint("cost_price", { mode: "number" }).notNull(),
+}, (table) => [
+	index("ix_sales_return_lines_il").using("btree", table.invoiceLineId.asc().nullsLast().op("int8_ops")),
+	index("ix_sales_return_lines_ret").using("btree", table.returnId.asc().nullsLast().op("int8_ops")),
+	foreignKey({
+			columns: [table.returnId],
+			foreignColumns: [salesReturns.id],
+			name: "sales_return_lines_return_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.invoiceLineId],
+			foreignColumns: [invoiceLines.id],
+			name: "sales_return_lines_invoice_line_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.productId],
+			foreignColumns: [products.id],
+			name: "sales_return_lines_product_id_fkey"
+		}),
+	pgPolicy("backup_read", { as: "permissive", for: "select", to: ["taphoa_backup"], using: sql`true` }),
+	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
+	check("sales_return_lines_factor_check", sql`factor >= 1`),
+	check("sales_return_lines_quantity_check", sql`quantity > 0`),
+	check("sales_return_lines_refund_amount_check", sql`refund_amount >= 0`),
+	check("sales_return_lines_cost_price_check", sql`cost_price >= 0`),
+]);
+
+export const productImages = pgTable("product_images", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	productId: bigint("product_id", { mode: "number" }).primaryKey().notNull(),
+	mime: varchar({ length: 20 }).notNull(),
+	data: bytea("data").notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.productId],
+			foreignColumns: [products.id],
+			name: "product_images_product_id_fkey"
+		}),
+	pgPolicy("backup_read", { as: "permissive", for: "select", to: ["taphoa_backup"], using: sql`true` }),
+	pgPolicy("app_all", { as: "permissive", for: "all", to: ["taphoa_app"] }),
+	check("product_images_mime_check", sql`(mime)::text = ANY ((ARRAY['image/webp'::character varying, 'image/jpeg'::character varying, 'image/png'::character varying])::text[])`),
+	check("product_images_data_check", sql`(octet_length(data) >= 1) AND (octet_length(data) <= 300000)`),
 ]);

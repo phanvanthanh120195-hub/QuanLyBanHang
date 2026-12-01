@@ -10,7 +10,7 @@ function onSaved(p: ProductDetail) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-3xl">
+  <div>
     <UButton to="/admin/products" icon="i-lucide-arrow-left" label="Hàng hoá" color="neutral" variant="link" class="mb-2 -ms-2.5" />
     <CommonPageHeader title="Thêm hàng hoá" description="Tên, giá bán, quy cách thùng/lốc" icon="i-lucide-package-plus" />
     <AdminProductForm @saved="onSaved" />

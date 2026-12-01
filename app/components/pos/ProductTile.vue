@@ -9,7 +9,7 @@ const out = computed(() => props.product.stockQty <= 0)
 </script>
 
 <template>
-  <div class="relative flex flex-col overflow-hidden rounded-2xl border bg-white transition active:scale-[0.98]" :class="inCart ? 'border-brand-400 ring-2 ring-brand-200' : 'border-paper-line'">
+  <div class="relative flex flex-col overflow-hidden rounded-2xl border bg-white transition active:scale-[0.98]" :class="[inCart ? 'border-brand-400 ring-2 ring-brand-200' : 'border-paper-line', { 'opacity-60': out }]">
     <button
       type="button" class="flex min-h-24 flex-1 flex-col items-start gap-1 p-3 text-left active:bg-brand-50"
       :aria-label="`Thêm 1 ${product.baseUnit} ${product.name}, ${formatVnd(product.salePrice)} đồng`"
@@ -18,7 +18,7 @@ const out = computed(() => props.product.stockQty <= 0)
       <span class="line-clamp-2 pe-6 text-[15px] font-semibold leading-snug">{{ product.name }}</span>
       <span class="money mt-auto text-lg font-extrabold text-brand-800">{{ formatVnd(product.salePrice) }}</span>
       <span class="text-xs" :class="out ? 'font-semibold text-red-600' : low ? 'font-semibold text-amber-700' : 'text-slate-400'">
-        {{ out ? (product.stockQty < 0 ? `Âm ${-product.stockQty}` : 'Hết hàng') : `Tồn ${formatVnd(product.stockQty)} ${product.baseUnit}` }}
+        {{ out ? 'Hết hàng' : `Tồn ${formatVnd(product.stockQty)} ${product.baseUnit}` }}
       </span>
     </button>
     <div v-if="product.units.length" class="flex border-t border-paper-line">

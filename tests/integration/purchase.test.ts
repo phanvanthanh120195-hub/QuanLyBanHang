@@ -39,7 +39,23 @@ describe('nhà cung cấp', () => {
     const sup = await createSupplier(t.app, { name: 'Đại lý Minh Phát', phone: '0909 123 456' }, actor)
     expect(sup).toMatchObject({ name: 'Đại lý Minh Phát', receiptCount: 0, isActive: true })
     await updateSupplier(t.app, sup.id, { note: 'Giao sáng thứ 2' }, actor)
-    expect((await listSuppliers(t.app))[0]).toMatchObject({ note: 'Giao sáng thứ 2' })
+    expect((await listSuppliers(t.app))[0]).toMatchObject({ note: 'Giao sáng thứ 2', code: 'NCC000001' })
+  })
+
+  it('mã tự sinh / tự đặt, trùng mã (không phân biệt hoa thường) bị chặn, địa chỉ lưu đủ', async () => {
+    const a = await createSupplier(t.app, {
+      name: 'NPP Hoàng Gia', code: 'HG01', email: 'hg@example.com',
+      address: '12 Lê Lợi', province: 'TP. Hồ Chí Minh', ward: 'Phường Bến Thành',
+    }, actor)
+    expect(a).toMatchObject({ code: 'HG01', email: 'hg@example.com', province: 'TP. Hồ Chí Minh', ward: 'Phường Bến Thành' })
+    expect(await errData(createSupplier(t.app, { name: 'Khác', code: 'hg01' }, actor))).toMatchObject({ code: 'BUSINESS_RULE' })
+    const b = await createSupplier(t.app, { name: 'Đại lý Tự Sinh' }, actor)
+    expect(b.code).toBe('NCC000002')
+    // Xoá trắng ô mã khi sửa → giữ mã cũ
+    expect((await updateSupplier(t.app, b.id, { code: null, ward: 'Xã An Phú' }, actor))).toMatchObject({ code: 'NCC000002', ward: 'Xã An Phú' })
+    expect(await errData(updateSupplier(t.app, b.id, { code: 'HG01' }, actor))).toMatchObject({ code: 'BUSINESS_RULE' })
+    // Ngừng giao dịch để các test sau vẫn lấy "Đại lý Minh Phát" làm NCC đầu danh sách
+    for (const x of [a, b]) await updateSupplier(t.app, x.id, { isActive: false }, actor)
   })
 })
 

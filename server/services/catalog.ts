@@ -90,7 +90,8 @@ export async function updateCategory(db: Db, id: number, input: CategoryUpdateIn
 const listColumns = {
   id: p.id, code: p.code, name: p.name, categoryId: p.categoryId, categoryName: c.name,
   baseUnit: p.baseUnit, barcode: p.barcode, salePrice: p.salePrice, costPrice: p.costPrice,
-  stockQty: p.stockQty, minStock: p.minStock, isQuickPick: p.isQuickPick, isActive: p.isActive,
+  stockQty: p.stockQty, minStock: p.minStock, maxStock: p.maxStock, isQuickPick: p.isQuickPick, isActive: p.isActive,
+  trackExpiry: p.trackExpiry, brand: p.brand, location: p.location, weight: p.weight, imageVersion: p.imageVersion,
 }
 
 function hideCost<T extends { costPrice?: number }>(row: T, isOwner: boolean): T {
@@ -134,7 +135,7 @@ async function activeUnits(db: Exec, productId: number): Promise<ProductUnitDto[
 }
 
 export async function getProduct(db: Exec, id: number, isOwner: boolean): Promise<ProductDetail> {
-  const [row] = await db.select({ ...listColumns, trackExpiry: p.trackExpiry, version: p.version, updatedAt: p.updatedAt })
+  const [row] = await db.select({ ...listColumns, version: p.version, updatedAt: p.updatedAt })
     .from(p).leftJoin(c, eq(c.id, p.categoryId)).where(eq(p.id, id)).limit(1)
   if (!row) throw appError('NOT_FOUND', 'Không có sản phẩm này')
 
@@ -181,6 +182,10 @@ interface NewProductFields {
   barcode?: string | null
   salePrice: number
   minStock?: number
+  maxStock?: number | null
+  brand?: string | null
+  location?: string | null
+  weight?: string | null
   trackExpiry?: boolean
   isQuickPick?: boolean
   units?: UnitInput[]
@@ -197,6 +202,7 @@ async function insertProduct(tx: Tx, f: NewProductFields, actor: Actor): Promise
   const [row] = await tx.insert(p).values({
     code, name: f.name, categoryId: f.categoryId ?? null, baseUnit: f.baseUnit, barcode: f.barcode ?? null,
     salePrice: f.salePrice, costPrice: f.costPrice ?? 0, stockQty: opening, minStock: f.minStock ?? 0,
+    maxStock: f.maxStock ?? null, brand: f.brand ?? null, location: f.location ?? null, weight: f.weight ?? null,
     trackExpiry: f.trackExpiry ?? false, isQuickPick: f.isQuickPick ?? false,
     searchText: searchTextOf(f.name, code, f.barcode),
   }).returning({ id: p.id })

@@ -11,6 +11,7 @@ export const STOCK_MOVEMENT = {
   PURCHASE_CANCEL: 4,   // huỷ phiếu nhập
   STOCKTAKE: 5,         // kiểm kho / tồn đầu kỳ
   DAMAGE: 6,            // xuất huỷ
+  SALE_RETURN: 7,       // khách trả hàng (cộng kho)
 } as const
 
 /** cash_transactions.type — amount có dấu: + vào quỹ, − ra quỹ */

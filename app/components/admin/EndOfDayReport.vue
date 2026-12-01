@@ -38,15 +38,19 @@ const margin = computed(() => (props.report.netRevenue ? Math.round((props.repor
       </div>
     </div>
 
-    <!-- Tiền -->
-    <div class="grid gap-3 md:grid-cols-3">
+    <!-- Tiền (đã trừ tiền hoàn cho khách trả hàng) -->
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <div class="flex items-center justify-between rounded-2xl border border-paper-line bg-white p-4">
         <span class="flex items-center gap-2 text-slate-600"><UIcon name="i-lucide-wallet" class="size-5 text-awning" />Tiền mặt</span>
-        <span class="money text-lg font-bold">{{ formatVnd(report.byMethod.cash) }}đ</span>
+        <span class="money text-lg font-bold">{{ formatVnd(report.byMethod.cash - report.returns.cash) }}đ</span>
       </div>
       <div class="flex items-center justify-between rounded-2xl border border-paper-line bg-white p-4">
         <span class="flex items-center gap-2 text-slate-600"><UIcon name="i-lucide-landmark" class="size-5 text-sky-600" />Chuyển khoản</span>
-        <span class="money text-lg font-bold">{{ formatVnd(report.byMethod.transfer) }}đ</span>
+        <span class="money text-lg font-bold">{{ formatVnd(report.byMethod.transfer - report.returns.transfer) }}đ</span>
+      </div>
+      <div class="flex items-center justify-between rounded-2xl border p-4" :class="report.returns.count ? 'border-amber-200 bg-amber-50' : 'border-paper-line bg-white'">
+        <span class="flex items-center gap-2 text-slate-600"><UIcon name="i-lucide-undo-2" class="size-5 text-amber-600" />Trả hàng ({{ report.returns.count }})</span>
+        <span class="money text-lg font-bold" :class="report.returns.count ? 'text-amber-800' : ''">{{ report.returns.total ? '−' : '' }}{{ formatVnd(report.returns.total) }}đ</span>
       </div>
       <div class="flex items-center justify-between rounded-2xl border border-paper-line bg-white p-4">
         <span class="flex items-center gap-2 text-slate-600"><UIcon name="i-lucide-truck" class="size-5 text-slate-500" />Nhập hàng ({{ report.purchases.count }})</span>

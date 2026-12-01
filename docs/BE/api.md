@@ -86,9 +86,12 @@
 | POST | `/api/products` | O | 1 | Thêm sản phẩm kèm `units`. `code` để trống → tự sinh `SP00001`. Tuỳ chọn `openingStock` + `costPrice` (tồn đầu kỳ, ghi sổ kho loại 5) |
 | PATCH | `/api/products/:id` | O | 1 | Sửa (gửi `version`). Đổi giá thì tự ghi `price_history`. Gửi `units` = danh sách đầy đủ: có `id` = sửa, không `id` = thêm, thiếu = **ẩn** (không xoá) |
 | POST | `/api/products/import` | O | 1 | Nhập hàng loạt (tối đa 200 dòng/lần) |
+| GET | `/api/products/:id/image?v=<imageVersion>` | O, S | 1 | Byte ảnh. Có `v` đúng version → `Cache-Control: private, max-age=31536000, immutable` |
+| PUT | `/api/products/:id/image` | O | 1 | `{ mime: image/webp\|jpeg\|png, data: base64 }` ≤ 300 KB; server kiểm tra byte đầu file đúng loại ảnh. Trả `{ imageVersion }` (không đổi `version` khoá lạc quan) |
+| DELETE | `/api/products/:id/image` | O | 1 | Gỡ ảnh → `imageVersion: null` |
 | GET | `/api/pos/catalog` | O, S | 1 | Dữ liệu gọn cho màn hình bán hàng |
 
-**GET `/api/products`** query: `search` (không dấu; khớp tên/mã, hoặc **đúng** mã vạch của sản phẩm/đơn vị), `categoryId`, `status` (`active` mặc định / `inactive` / `all`), `lowStock` (`true` = `stockQty <= minStock`), `page`, `pageSize` (≤ 100). Trả về `{ items, total, page, pageSize }`; mỗi item có `unitCount`.
+**GET `/api/products`** query: `search` (không dấu; khớp tên/mã, hoặc **đúng** mã vạch của sản phẩm/đơn vị), `categoryId`, `status` (`active` mặc định / `inactive` / `all`), `lowStock` (`true` = `stockQty <= minStock`), `page`, `pageSize` (≤ 100). Trả về `{ items, total, page, pageSize }`; mỗi item có `unitCount`, `brand`, `location`, `weight`, `maxStock`, `trackExpiry`, `imageVersion` (đủ để mở khung chi tiết mà không gọi thêm API).
 
 **POST `/api/products`**
 
@@ -134,7 +137,7 @@
 
 | Method | Đường dẫn | Quyền | GĐ | Mô tả |
 |---|---|---|---|---|
-| GET / POST / PATCH | `/api/suppliers`, `/api/suppliers/:id` | O (GET: cả người bán nếu được phép nhập hàng) | 1 | Thêm/sửa/ngừng giao dịch (không xoá). Trả `receiptCount` |
+| GET / POST / PATCH | `/api/suppliers`, `/api/suppliers/:id` | O (GET: cả người bán nếu được phép nhập hàng) | 1 | Thêm/sửa/ngừng giao dịch (không xoá). Trường: `name`, `code` (trống → tự sinh `NCC000001`; trùng → 422 `BUSINESS_RULE`), `phone`, `email`, `address`, `province`, `ward`, `note`. Trả `receiptCount` |
 | GET | `/api/purchases` | O | 1 | Lọc `from`, `to` (ngày `YYYY-MM-DD` theo giờ VN, bao gồm 2 đầu), `supplierId`, `status` (`completed`/`cancelled`/`all`), `page`, `pageSize` |
 | GET | `/api/purchases/:id` | O | 1 | Chi tiết kèm dòng |
 | POST | `/api/purchases` | O (S nếu Cài đặt cho phép) | 1 | Lập phiếu nhập |
@@ -209,7 +212,29 @@
 - `debt > 0` thì bắt buộc có `customerId` [GĐ2].
 - `lineDiscount` / `discount` của người bán không được vượt hạn mức trong Cài đặt.
 
-**POST `/api/sales/:id/cancel`** → body `{ "reason": "Khách đổi ý" }` (5–500 ký tự) → 200 `{ "id", "status": "cancelled" }`.
+**POST `/api/sales/:id/cancel`** → body `{ "reason": "Khách đổi ý" }` (5–500 ký tự) → 200 `{ "id", "status": "cancelled" }`. Hoá đơn **đã có phiếu trả hàng** thì không huỷ được (422).
+
+- **Không cho tồn âm** (từ migration 0010): món nào không đủ hàng → 422 `BUSINESS_RULE` `"<tên>" không đủ hàng: còn X, cần Y` (`details.productId`, `details.stockQty`). `warnings` luôn rỗng.
+
+### 5.1 Trả hàng (khách trả theo hoá đơn)
+
+| Method | Path | Quyền | GĐ | Ghi chú |
+|---|---|---|---|---|
+| GET | `/api/sales/lookup?code=HD000123` | O | 1 | Tìm hoá đơn theo mã (nhận `HD000123`, `hd123`, `123`) → `SaleDetail` |
+| GET | `/api/returns` | O | 1 | Lọc `from`, `to` (ngày kinh doanh), `page`, `pageSize`. Trả `sumRefund` |
+| GET | `/api/returns/:id` | O | 1 | Chi tiết phiếu trả |
+| POST | `/api/returns` | O | 1 | 201 phiếu mới · 200 `requestId` đã có |
+
+```json
+{ "requestId": "uuid", "invoiceId": 5, "refundMethod": "cash",
+  "expectedRefund": 9600, "reason": "Móp lon",
+  "lines": [{ "invoiceLineId": 11, "quantity": 1 }] }
+```
+
+- Số lượng theo **đơn vị của dòng hoá đơn**, tối đa = đã mua − đã trả. Hoá đơn đã huỷ → 422.
+- Tiền hoàn do server tính (`returnRefund` trong `shared/core/pricing.ts`, dùng chung với FE): thành tiền dòng − phần giảm giá hoá đơn chia theo tỉ lệ, tính luỹ kế nên trả nhiều lần không vượt giá trị dòng. Khác `expectedRefund` → 422.
+- 1 transaction: phiếu `TH…` + dòng (chụp tên, giá vốn lúc bán) → cộng kho (`stock_movements` type 7) → `cash_transactions` type 2, `amount = −totalRefund` → nhật ký `SaleReturn`. Khoá hoá đơn `FOR UPDATE` nên 2 phiếu trả song song không vượt số đã mua.
+- `GET /api/sales/:id` có thêm `lines[].returnedQty`, `returns[]`, `returnedTotal`; lãi gộp đã trừ phần hàng trả.
 
 ---
 
@@ -281,5 +306,5 @@ Báo cáo theo khoảng thời gian trả về **đủ mọi mốc**: ngày/gi�
 | Method | Đường dẫn | Quyền | GĐ | Mô tả |
 |---|---|---|---|---|
 | GET | `/api/settings` | O; S chỉ nhận các khoá công khai (tên tiệm, hạn mức giảm giá của mình) | 1 | |
-| PUT | `/api/settings` | O | 1 | `{ "shopName", "allowNegativeStock", "sellerMaxDiscount", "sellerCanPurchase", "bankAccount": { "bin", "accountNo", "accountName" } }` |
+| PUT | `/api/settings` | O | 1 | `{ "shopName", "sellerMaxDiscount", "sellerCanPurchase", "bankAccount": { "bin", "accountNo", "accountName" } }` |
 | GET / POST / PATCH | `/api/events` | O | 3 | Sự kiện: `{ "name", "startAt", "endAt" }` |

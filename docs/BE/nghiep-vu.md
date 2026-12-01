@@ -102,10 +102,11 @@ export async function createSale(db: Db, user: CurrentUser, input: CreateSaleInp
 9. INSERT invoice_lines: chụp product_name, unit_name, factor, unit_price,
    cost_price = products.cost_price (giá vốn 1 đơn vị gốc lúc bán — BR08).
 10. Trừ kho — XỬ LÝ THEO THỨ TỰ product_id TĂNG DẦN (tránh deadlock khi 2 máy bán cùng lúc):
-     update products set stock_qty = stock_qty - $baseQty, updated_at = now()
-     where id = $id returning stock_qty
+     update products set stock_qty = stock_qty - $baseQty
+     where id = $id and stock_qty >= $baseQty returning stock_qty
    baseQty = quantity × factor. Gộp các dòng cùng sản phẩm (lon + thùng) thành 1 lệnh.
-   - stock_qty < 0: allowNegativeStock = false → 422; ngược lại thêm vào warnings.
+   - Không có dòng nào được cập nhật (không đủ hàng) → 422. KHÔNG cho tồn âm (DB còn có CHECK stock_qty >= 0).
+     Huỷ phiếu nhập mà hàng đã bán bớt cũng bị chặn theo cách này.
    - INSERT stock_movements (type 2, qty_change = −baseQty, qty_after, ref 'invoice').
 11. Sổ quỹ (BR01: số dương = vào quỹ):
    - cash > 0     → cash_transactions (type 1, method 1, amount = +cash)

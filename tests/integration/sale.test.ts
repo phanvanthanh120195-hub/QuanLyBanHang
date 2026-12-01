@@ -2,6 +2,7 @@
  * Bán hàng trên PostgreSQL thật, role taphoa_app (docs/BE/kiem-thu.md §2.1).
  */
 import { randomUUID } from 'node:crypto'
+import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createProduct, getProduct, updateProduct, type Actor } from '../../server/services/catalog'
 import { cancelSale, createSale, getSale, listSales } from '../../server/services/sale'
@@ -124,13 +125,15 @@ describe('tạo hoá đơn', () => {
     expect((await createSale(t.app, cashSale(line, 9000, { discount: 1000 }), owner)).total).toBe(9000)
   })
 
-  it('bán quá tồn: mặc định cho phép + cảnh báo; tắt "cho tồn âm" thì chặn', async () => {
-    const res = await createSale(t.app, cashSale([{ productId: water, unitId: null, quantity: 5, lineDiscount: 0 }], 35000), seller)
-    expect(res.warnings).toEqual([{ type: 'NEGATIVE_STOCK', productId: water, productName: 'Nước suối', stockQty: -3 }])
-    await t.admin`update settings set value = 'false' where key = 'allowNegativeStock'`
-    expect(await errData(createSale(t.app, cashSale([{ productId: water, unitId: null, quantity: 1, lineDiscount: 0 }], 7000), seller)))
-      .toMatchObject({ message: '"Nước suối" không đủ hàng (còn -3 chai)' })
-    await t.admin`update settings set value = 'true' where key = 'allowNegativeStock'`
+  it('KHÔNG cho tồn âm: bán quá tồn bị chặn, tồn giữ nguyên; DB cũng chặn', async () => {
+    expect(await errData(createSale(t.app, cashSale([{ productId: water, unitId: null, quantity: 5, lineDiscount: 0 }], 35000), seller)))
+      .toMatchObject({ code: 'BUSINESS_RULE', message: '"Nước suối" không đủ hàng: còn 2 chai, cần 5' })
+    expect((await getProduct(t.app, water, true)).stockQty).toBe(2)
+    const ok = await createSale(t.app, cashSale([{ productId: water, unitId: null, quantity: 2, lineDiscount: 0 }], 14000), seller)
+    expect(ok.warnings).toEqual([])
+    expect((await getProduct(t.app, water, true)).stockQty).toBe(0)
+    // Lách qua app cũng không được: CHECK (stock_qty >= 0)
+    await expect(t.app.execute(sql`update products set stock_qty = -1 where id = ${water}`)).rejects.toThrow()
   })
 })
 

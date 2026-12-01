@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { vnd } from '#shared/core/money'
-import { changeDue, invoiceTotals, lineTotal, quickCashOptions } from '#shared/core/pricing'
+import { changeDue, invoiceTotals, lineTotal, quickCashOptions, returnRefund } from '#shared/core/pricing'
 
 const L = (unitPrice: number, quantity: number, lineDiscount = 0) => ({ unitPrice: vnd(unitPrice), quantity, lineDiscount: vnd(lineDiscount) })
 
@@ -48,5 +48,33 @@ describe('quickCashOptions()', () => {
   })
   it('0 hoặc âm → không gợi ý', () => {
     expect(quickCashOptions(0)).toEqual([])
+  })
+})
+
+describe('returnRefund()', () => {
+  const base = { lineTotal: 30000, subtotal: 30000, invoiceDiscount: 0, soldQty: 3, returnedBefore: 0 }
+  it('không giảm giá: trả 1/3 lon → 10.000', () => {
+    expect(returnRefund({ ...base, qty: 1 })).toBe(10000)
+  })
+  it('giảm giá hoá đơn được chia theo tỉ lệ', () => {
+    // HĐ 100k (dòng A 30k + dòng B 70k), giảm 10k → dòng A thực trả 27k
+    expect(returnRefund({ lineTotal: 30000, subtotal: 100000, invoiceDiscount: 10000, soldQty: 3, returnedBefore: 0, qty: 3 })).toBe(27000)
+  })
+  it('trả nhiều lần: tổng tiền hoàn đúng bằng giá trị dòng, không lệch vì làm tròn', () => {
+    const a = { lineTotal: 10000, subtotal: 10000, invoiceDiscount: 0, soldQty: 3 }
+    const r1 = returnRefund({ ...a, returnedBefore: 0, qty: 1 })
+    const r2 = returnRefund({ ...a, returnedBefore: 1, qty: 1 })
+    const r3 = returnRefund({ ...a, returnedBefore: 2, qty: 1 })
+    expect([r1, r2, r3]).toEqual([3333, 3334, 3333])
+    expect(r1 + r2 + r3).toBe(10000)
+  })
+  it('vượt số đã mua / số lẻ / 0 → lỗi', () => {
+    expect(() => returnRefund({ ...base, returnedBefore: 2, qty: 2 })).toThrow()
+    expect(() => returnRefund({ ...base, qty: 1.5 })).toThrow()
+    expect(() => returnRefund({ ...base, qty: 0 })).toThrow()
+  })
+  it('tiền lớn không tràn số (dùng BigInt)', () => {
+    expect(returnRefund({ lineTotal: 2_000_000_000, subtotal: 3_000_000_000, invoiceDiscount: 1_000_000, soldQty: 7, returnedBefore: 0, qty: 7 }))
+      .toBe(2_000_000_000 - Math.round(1_000_000 * 2 / 3))
   })
 })

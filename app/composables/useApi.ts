@@ -64,5 +64,6 @@ export function useApi() {
     post: <T>(url: string, body?: Record<string, unknown>) => call<T>(url, { method: 'POST', body }),
     patch: <T>(url: string, body?: Record<string, unknown>) => call<T>(url, { method: 'PATCH', body }),
     put: <T>(url: string, body?: Record<string, unknown>) => call<T>(url, { method: 'PUT', body }),
+    del: <T>(url: string) => call<T>(url, { method: 'DELETE' }),
   }
 }

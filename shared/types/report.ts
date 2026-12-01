@@ -14,6 +14,8 @@ export interface EndOfDayOwner {
   cancelled: { id: number; code: string; time: string; by: string | null; reason: string | null; total: number }[]
   lowStock: { productId: number; name: string; baseUnit: string; stockQty: number; minStock: number }[]
   purchases: { count: number; total: number; paid: number }
+  /** Khách trả hàng trong ngày (theo ngày lập phiếu trả). netRevenue & grossProfit ĐÃ trừ phần này */
+  returns: { count: number; total: number; cash: number; transfer: number }
 }
 
 /** Người bán: chỉ số đơn + doanh thu CỦA MÌNH */

@@ -24,6 +24,7 @@
     "db:pull": "node scripts/db-pull.ts",
     "db:roles": "node --env-file-if-exists=.env scripts/db-roles.ts",
     "db:set-owner": "node --env-file-if-exists=.env scripts/set-owner.ts",
+    "db:sample": "node --env-file-if-exists=.env scripts/sample-data.ts",
     "deploy": "nuxt build && wrangler deploy"
   },
   "dependencies": {

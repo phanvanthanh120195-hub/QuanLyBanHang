@@ -60,9 +60,11 @@ const shown = computed<PosProduct[]>(() => {
 })
 const qtyInCart = (id: number) => cart.lines.filter(l => l.productId === id).reduce((n, l) => n + l.quantity * l.factor, 0)
 
-function add(p: PosProduct, unit: PosUnit | null) {
-  cart.add(p, unit)
+function add(p: PosProduct, unit: PosUnit | null): boolean {
+  const err = cart.add(p, unit)
+  if (err) { toast.add({ title: err, color: 'warning', icon: 'i-lucide-package-x', duration: 2500 }); return false }
   retryable.value = false
+  return true
 }
 
 function onSearchEnter() {
@@ -81,7 +83,7 @@ useBarcodeScanner((code) => {
     toast.add({ title: `Không tìm thấy mã ${code}`, color: 'error', icon: 'i-lucide-scan-barcode', duration: 2500 })
     return
   }
-  add(hit.product, hit.unit)
+  if (!add(hit.product, hit.unit)) return
   toast.add({ title: `+1 ${hit.unit?.unitName ?? hit.product.baseUnit} ${hit.product.name}`, color: 'success', duration: 1200 })
 })
 
@@ -115,7 +117,6 @@ async function pay() {
     cart.clear()
     cartOpen.value = false
     retryable.value = false
-    for (const w of res.warnings) toast.add({ title: `${w.productName} tồn âm (${w.stockQty}) — nhớ nhập hàng`, color: 'warning', icon: 'i-lucide-triangle-alert' })
     catalog.load(true)                                   // cập nhật tồn kho nền
   } catch (e) {
     if (!(e instanceof ApiError)) throw e

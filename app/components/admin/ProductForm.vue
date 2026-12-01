@@ -6,6 +6,7 @@ import {
   type ProductCreateInput, type UnitInput,
 } from '#shared/schemas/catalog'
 import type { ProductDetail } from '#shared/types/catalog'
+import type { CompressedImage } from '~/utils/image'
 
 const props = defineProps<{ product?: ProductDetail }>()
 const emit = defineEmits<{ saved: [ProductDetail] }>()
@@ -26,6 +27,10 @@ const state = reactive<State>({
   barcode: p?.barcode ?? null,
   salePrice: p?.salePrice ?? (undefined as unknown as number),
   minStock: p?.minStock ?? 0,
+  maxStock: p?.maxStock ?? null,
+  brand: p?.brand ?? null,
+  location: p?.location ?? null,
+  weight: p?.weight ?? null,
   trackExpiry: p?.trackExpiry ?? false,
   isQuickPick: p?.isQuickPick ?? false,
   units: p?.units.map(u => ({ id: u.id, unitName: u.unitName, factor: u.factor, barcode: u.barcode, salePrice: u.salePrice })) ?? [],
@@ -33,6 +38,51 @@ const state = reactive<State>({
   costPrice: undefined,
   isActive: p?.isActive ?? true,
 })
+
+// ===== Ảnh: chọn ở form, gửi sau khi lưu sản phẩm =====
+const currentImage = props.product ? productImageUrl(props.product) : null
+const pendingImage = ref<CompressedImage | null>(null)
+const removeImage = ref(false)
+const imagePreview = computed(() => pendingImage.value?.url ?? (removeImage.value ? null : currentImage))
+const fileInput = useTemplateRef<HTMLInputElement>('fileInput')
+const imageBusy = ref(false)
+async function onPickImage(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  imageBusy.value = true
+  try {
+    if (pendingImage.value) URL.revokeObjectURL(pendingImage.value.url)
+    pendingImage.value = await compressImage(file)
+    removeImage.value = false
+  } catch (err) {
+    toast.add({ title: (err as Error).message, color: 'error' })
+  } finally { imageBusy.value = false }
+}
+function clearImage() {
+  if (pendingImage.value) URL.revokeObjectURL(pendingImage.value.url)
+  pendingImage.value = null
+  removeImage.value = !!currentImage
+}
+onBeforeUnmount(() => { if (pendingImage.value) URL.revokeObjectURL(pendingImage.value.url) })
+
+/** Gửi ảnh sau khi đã có id sản phẩm. Lỗi ảnh không làm mất sản phẩm đã lưu. */
+async function syncImage(saved: ProductDetail): Promise<ProductDetail> {
+  try {
+    if (pendingImage.value) {
+      const { imageVersion } = await api.put<{ imageVersion: number }>(`/api/products/${saved.id}/image`, { mime: pendingImage.value.mime, data: pendingImage.value.data })
+      return { ...saved, imageVersion }
+    }
+    if (removeImage.value) {
+      await api.del(`/api/products/${saved.id}/image`)
+      return { ...saved, imageVersion: null }
+    }
+  } catch {
+    toast.add({ title: 'Đã lưu hàng hoá nhưng chưa lưu được ảnh — thử chọn lại ảnh', color: 'warning' })
+  }
+  return saved
+}
 
 const categoryItems = computed(() => [{ label: 'Không có danh mục', value: null }, ...categories.value.map(c => ({ label: c.name, value: c.id }))])
 const schema = computed(() => (isEdit.value ? productUpdateSchema : productCreateSchema))
@@ -59,9 +109,9 @@ async function onSubmit() {
   conflict.value = false
   try {
     const body = formState.value as Record<string, unknown>
-    const saved = isEdit.value
+    const saved = await syncImage(isEdit.value
       ? await api.patch<ProductDetail>(`/api/products/${props.product!.id}`, body)
-      : await api.post<ProductDetail>('/api/products', body)
+      : await api.post<ProductDetail>('/api/products', body))
     toast.add({ title: isEdit.value ? 'Đã lưu thay đổi' : `Đã thêm "${saved.name}"`, color: 'success', icon: 'i-lucide-check' })
     emit('saved', saved)
   } catch (e) {
@@ -101,7 +151,29 @@ function onError(e: FormErrorEvent) {
     <!-- Thông tin hàng -->
     <section class="rounded-3xl border border-paper-line bg-white p-5 md:p-6">
       <h2 class="mb-4 flex items-center gap-2 text-lg font-bold"><UIcon name="i-lucide-package" class="size-5 text-brand-700" />Thông tin hàng</h2>
-      <div class="grid gap-4 md:grid-cols-2">
+      <div class="flex flex-col gap-5 md:flex-row">
+        <!-- Ảnh -->
+        <div class="flex shrink-0 items-center gap-4 md:flex-col md:items-stretch">
+          <button
+            type="button" class="relative flex size-28 items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-paper-line bg-paper transition hover:border-brand-300 md:size-36"
+            :aria-label="imagePreview ? 'Đổi ảnh' : 'Thêm ảnh'" @click="fileInput?.click()"
+          >
+            <img v-if="imagePreview" :src="imagePreview" alt="" class="size-full object-contain">
+            <span v-else class="flex flex-col items-center gap-1 text-slate-400">
+              <UIcon :name="imageBusy ? 'i-lucide-loader-circle' : 'i-lucide-image-plus'" class="size-8" :class="{ 'animate-spin': imageBusy }" />
+              <span class="text-xs font-medium">Thêm ảnh</span>
+            </span>
+          </button>
+          <input ref="fileInput" type="file" accept="image/*" class="hidden" data-testid="image-input" @change="onPickImage">
+          <div class="flex flex-wrap gap-1 md:justify-center">
+            <template v-if="imagePreview">
+              <UButton icon="i-lucide-image-up" label="Đổi" color="neutral" variant="ghost" size="sm" @click="fileInput?.click()" />
+              <UButton icon="i-lucide-trash-2" label="Gỡ" color="error" variant="ghost" size="sm" @click="clearImage" />
+            </template>
+            <p v-else class="max-w-36 text-xs text-slate-500 md:text-center">Chụp hoặc chọn ảnh — tự thu nhỏ</p>
+          </div>
+        </div>
+        <div class="grid flex-1 content-start gap-4 md:grid-cols-2">
         <UFormField label="Tên hàng" name="name" required class="md:col-span-2">
           <UInput v-model="state.name" placeholder="VD: Coca-Cola lon 320ml" size="xl" class="w-full" :autofocus="!isEdit" />
         </UFormField>
@@ -124,6 +196,23 @@ function onError(e: FormErrorEvent) {
         <UFormField label="Mã vạch" name="barcode" help="Mã in trên lon/chai — quét bằng máy quét">
           <UInput v-model="state.barcode as string" inputmode="numeric" placeholder="Không bắt buộc" icon="i-lucide-scan-barcode" size="xl" class="w-full" />
         </UFormField>
+        </div>
+      </div>
+    </section>
+
+    <!-- Thông tin thêm -->
+    <section class="rounded-3xl border border-paper-line bg-white p-5 md:p-6">
+      <h2 class="mb-4 flex items-center gap-2 text-lg font-bold"><UIcon name="i-lucide-info" class="size-5 text-brand-700" />Thông tin thêm</h2>
+      <div class="grid gap-4 md:grid-cols-3">
+        <UFormField label="Thương hiệu" name="brand">
+          <UInput v-model="state.brand as string" placeholder="VD: Coca-Cola" size="xl" class="w-full" />
+        </UFormField>
+        <UFormField label="Vị trí" name="location" help="Để ở đâu trong tiệm">
+          <UInput v-model="state.location as string" placeholder="VD: Tủ lạnh 1, kệ A" size="xl" class="w-full" />
+        </UFormField>
+        <UFormField label="Trọng lượng / dung tích" name="weight">
+          <UInput v-model="state.weight as string" placeholder="VD: 320ml, 55gr" size="xl" class="w-full" />
+        </UFormField>
       </div>
     </section>
 
@@ -137,6 +226,10 @@ function onError(e: FormErrorEvent) {
         <UFormField label="Cảnh báo khi tồn còn ≤" name="minStock" :help="`Tính theo ${state.baseUnit || 'đơn vị gốc'}`">
           <UInputNumber v-model="state.minStock" :min="0" :max="100000" size="xl" class="w-full" />
         </UFormField>
+        <UFormField label="Tồn tối đa" name="maxStock" help="Không bắt buộc — để biết định mức tồn">
+          <UInputNumber v-model="state.maxStock as number" :min="0" :max="1000000" placeholder="Không giới hạn" size="xl" class="w-full" />
+        </UFormField>
+        <div class="hidden md:block" />
 
         <template v-if="!isEdit">
           <UFormField label="Tồn đầu kỳ" name="openingStock" :help="`Số ${state.baseUnit || 'đơn vị'} đang có (chuyển từ sổ cũ). Sau này tồn tự đổi theo nhập/bán.`">

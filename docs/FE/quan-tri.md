@@ -130,7 +130,7 @@ Có CSS cho bản in (`@media print`): ẩn menu, nền trắng, khổ A4 hoặc
 - Sửa tên, vai trò, khoá/mở. Chủ không tự khoá được chính mình.
 - Có hướng dẫn ngắn: "Thêm người bán: vào Supabase → Authentication → Invite user".
 
-**`/admin/settings`**: tên tiệm · cho phép tồn âm · hạn mức giảm giá của người bán (VNĐ) · người bán được nhập hàng · tài khoản ngân hàng cho VietQR (mã ngân hàng, số TK, tên) [GĐ3].
+**`/admin/settings`**: tên tiệm · hạn mức giảm giá của người bán (VNĐ) · người bán được nhập hàng · tài khoản ngân hàng cho VietQR (mã ngân hàng, số TK, tên) [GĐ3].
 
 ---
 

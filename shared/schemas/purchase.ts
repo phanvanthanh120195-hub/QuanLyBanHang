@@ -6,15 +6,28 @@ import { money } from './catalog'
 const emptyToNull = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? null : v)
 
 // ===== Nhà cung cấp =====
+const optText = (max: number) => z.preprocess(emptyToNull, z.string().trim().max(max, `Tối đa ${max} ký tự`).nullable()).optional()
 const supplierFields = {
   name: z.string().trim().min(1, 'Nhập tên nhà cung cấp').max(200, 'Tối đa 200 ký tự'),
+  // Để trống → server tự sinh NCC000001…
+  code: z.preprocess(emptyToNull, z.string().trim().max(20, 'Tối đa 20 ký tự')
+    .regex(/^[A-Za-z0-9._-]+$/, 'Mã chỉ gồm chữ không dấu, số, dấu . _ -').nullable()).optional(),
   phone: z.preprocess(emptyToNull, z.string().trim().regex(/^[0-9+ .-]{6,20}$/, 'Số điện thoại không hợp lệ').nullable()).optional(),
-  note: z.preprocess(emptyToNull, z.string().trim().max(500, 'Tối đa 500 ký tự').nullable()).optional(),
+  email: z.preprocess(emptyToNull, z.string().trim().max(200, 'Tối đa 200 ký tự').pipe(z.email('Email không hợp lệ')).nullable()).optional(),
+  address: optText(300),
+  province: optText(100),
+  ward: optText(100),
+  note: optText(500),
 }
 export const supplierCreateSchema = z.object(supplierFields).strict()
 export const supplierUpdateSchema = z.object({
   name: supplierFields.name.optional(),
+  code: supplierFields.code,
   phone: supplierFields.phone,
+  email: supplierFields.email,
+  address: supplierFields.address,
+  province: supplierFields.province,
+  ward: supplierFields.ward,
   note: supplierFields.note,
   isActive: z.boolean().optional(),
 }).strict().refine(v => Object.keys(v).length > 0, 'Không có gì để cập nhật')

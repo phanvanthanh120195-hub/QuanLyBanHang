@@ -5,10 +5,10 @@ export type AuditAction =
   | 'Login' | 'LoginFailed' | 'Logout'
   | 'UserUpdate'
   | 'CategoryCreate' | 'CategoryUpdate'
-  | 'ProductCreate' | 'ProductUpdate' | 'ProductImport'
+  | 'ProductCreate' | 'ProductUpdate' | 'ProductImport' | 'ProductImage'
   | 'SupplierCreate' | 'SupplierUpdate'
   | 'PurchaseCreate' | 'PurchaseCancel'
-  | 'SaleCreate' | 'SaleCancel'
+  | 'SaleCreate' | 'SaleCancel' | 'SaleReturn'
   | 'SettingsUpdate'
 
 export interface AuditEntry {

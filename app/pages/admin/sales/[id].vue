@@ -32,6 +32,8 @@ async function doCancel() {
     }
   } finally { cancelling.value = false }
 }
+/** Còn món nào chưa trả hết → cho lập phiếu trả */
+const canReturn = computed(() => sale.value?.status === 'completed' && sale.value.lines.some(l => l.returnedQty < l.quantity))
 const methodLabel = computed(() => {
   const s = sale.value
   if (!s) return ''
@@ -40,7 +42,7 @@ const methodLabel = computed(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-3xl">
+  <div>
     <UButton to="/admin/sales" icon="i-lucide-arrow-left" label="Hoá đơn" color="neutral" variant="link" class="mb-2 -ms-2.5" />
 
     <div v-if="status === 'pending' && !sale" class="space-y-4"><USkeleton class="h-12 w-1/2" /><USkeleton class="h-64 w-full rounded-3xl" /></div>
@@ -52,7 +54,8 @@ const methodLabel = computed(() => {
     <template v-else-if="sale">
       <CommonPageHeader :title="`Hoá đơn ${sale.code}`" :description="`${formatDateTime(sale.createdAt)} · ${sale.createdByName ?? ''}`" icon="i-lucide-receipt-text">
         <template #actions>
-          <UButton v-if="sale.status === 'completed'" icon="i-lucide-ban" label="Huỷ hoá đơn" color="error" variant="outline" size="lg" @click="cancelOpen = true; reason = ''; reasonError = ''" />
+          <UButton v-if="canReturn" :to="`/admin/returns/new?invoiceId=${sale.id}`" icon="i-lucide-undo-2" label="Trả hàng" color="neutral" variant="outline" size="lg" />
+          <UButton v-if="sale.status === 'completed' && !sale.returns.length" icon="i-lucide-ban" label="Huỷ hoá đơn" color="error" variant="outline" size="lg" @click="cancelOpen = true; reason = ''; reasonError = ''" />
         </template>
       </CommonPageHeader>
 
@@ -62,12 +65,22 @@ const methodLabel = computed(() => {
         :description="`Lý do: ${sale.cancelReason}`"
       />
 
+      <div v-if="sale.returns.length" class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-900">
+        <p class="flex items-center gap-2 font-semibold"><UIcon name="i-lucide-undo-2" class="size-4" />Khách đã trả hàng — hoàn {{ formatVnd(sale.returnedTotal) }}đ</p>
+        <p class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+          <NuxtLink v-for="r in sale.returns" :key="r.id" :to="`/admin/returns/${r.id}`" class="font-medium underline-offset-2 hover:underline">
+            {{ r.code }} · {{ formatDateTime(r.createdAt) }} · {{ formatVnd(r.totalRefund) }}đ
+          </NuxtLink>
+        </p>
+      </div>
+
       <div class="overflow-hidden rounded-3xl border border-paper-line bg-white">
         <ul class="divide-y divide-paper-line">
           <li v-for="l in sale.lines" :key="l.id" class="flex items-center gap-3 px-5 py-3">
             <div class="min-w-0 flex-1">
               <p class="font-semibold">{{ l.productName }}</p>
               <p class="money text-sm text-slate-500">{{ formatVnd(l.quantity) }} {{ l.unitName }} × {{ formatVnd(l.unitPrice) }}<template v-if="l.factor > 1"> · = {{ formatVnd(l.quantity * l.factor) }} đơn vị gốc</template></p>
+              <p v-if="l.returnedQty" class="text-sm font-medium text-amber-700">Đã trả {{ l.returnedQty }} {{ l.unitName }}</p>
             </div>
             <p class="money font-bold">{{ formatVnd(l.lineTotal) }}</p>
           </li>
@@ -88,7 +101,7 @@ const methodLabel = computed(() => {
         <template #body>
           <div class="space-y-4">
             <UAlert color="warning" variant="subtle" icon="i-lucide-triangle-alert" title="Hàng được hoàn lại kho, tiền ghi âm vào sổ quỹ." description="Hoá đơn vẫn được giữ lại với trạng thái “Đã huỷ” — không xoá." />
-            <UFormField label="Lý do huỷ" required :error="reasonError">
+            <UFormField label="Lý do huỷ" required :error="reasonError || undefined">
               <UTextarea v-model="reason" :rows="3" placeholder="VD: khách đổi ý, bấm nhầm" class="w-full" autofocus />
             </UFormField>
             <div class="flex justify-end gap-2">

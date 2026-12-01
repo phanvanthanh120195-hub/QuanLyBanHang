@@ -81,7 +81,7 @@ describe('báo cáo cuối ngày', () => {
 
 describe('cài đặt', () => {
   it('đọc mặc định, ghi (upsert), ghi nhật ký; người bán chỉ thấy khoá công khai', async () => {
-    expect(await getAllSettings(t.app)).toMatchObject({ shopName: 'Tạp hoá', allowNegativeStock: true, sellerMaxDiscount: 0, bankAccount: null })
+    expect(await getAllSettings(t.app)).toMatchObject({ shopName: 'Tạp hoá', sellerMaxDiscount: 0, bankAccount: null })
     const input = settingsUpdateSchema.parse({ shopName: 'Tạp hoá Cô Ba', sellerMaxDiscount: 2000, bankAccount: { bin: '970436', accountNo: '0123456789', accountName: 'nguyen van a' } })
     const s = await updateSettings(t.app, input, t.ownerId, null)
     expect(s).toMatchObject({ shopName: 'Tạp hoá Cô Ba', sellerMaxDiscount: 2000, bankAccount: { accountName: 'NGUYEN VAN A' } })

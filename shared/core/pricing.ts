@@ -41,3 +41,23 @@ export function quickCashOptions(total: number, max = 3): Vnd[] {
   }
   return [...set].sort((a, b) => a - b).slice(0, max).map(vnd)
 }
+
+/**
+ * Tiền hoàn khi khách trả `qty` (đơn vị của dòng) — DÙNG CHUNG FE (hiển thị) và BE (quyết định).
+ * Giá trị thực của dòng = thành tiền dòng − phần giảm giá hoá đơn chia theo tỉ lệ tiền hàng.
+ * Tính theo LUỸ KẾ: hoàn(trước + qty) − hoàn(trước) → trả nhiều lần cũng không bao giờ vượt giá trị dòng.
+ * Dùng BigInt để tích trung gian (tiền × tiền) không vượt 2^53.
+ */
+export function returnRefund(a: {
+  lineTotal: number; subtotal: number; invoiceDiscount: number; soldQty: number; returnedBefore: number; qty: number
+}): Vnd {
+  const { lineTotal: t, subtotal: s, invoiceDiscount: d, soldQty: q, returnedBefore: before, qty } = a
+  if (qty <= 0 || !Number.isInteger(qty)) throw new Error('Số lượng trả phải là số nguyên dương')
+  if (before + qty > q) throw new Error('Số lượng trả vượt số đã mua')
+  if (s <= 0 || t <= 0) return vnd(0)
+  // giá trị dòng × k/q = t·(s − d)·k / (s·q), làm tròn nửa lên
+  const num = BigInt(t) * BigInt(s - d)
+  const den = BigInt(s) * BigInt(q)
+  const at = (k: number) => (num * BigInt(k) * 2n + den) / (den * 2n)
+  return vnd(Number(at(before + qty) - at(before)))
+}

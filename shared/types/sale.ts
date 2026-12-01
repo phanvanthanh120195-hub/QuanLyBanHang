@@ -44,7 +44,12 @@ export interface SaleLineDto {
   unitPrice: number
   lineDiscount: number
   lineTotal: number
+  /** Đã trả lại bao nhiêu (đơn vị của dòng) qua các phiếu trả hàng */
+  returnedQty: number
 }
+
+/** Phiếu trả hàng gắn với hoá đơn */
+export interface SaleReturnRef { id: number; code: string; createdAt: string; totalRefund: number }
 
 export interface SaleDetail extends SaleListItem {
   subtotal: number
@@ -55,6 +60,9 @@ export interface SaleDetail extends SaleListItem {
   cancelledAt: string | null
   cancelledByName: string | null
   lines: SaleLineDto[]
+  returns: SaleReturnRef[]
+  /** Tổng tiền đã hoàn qua phiếu trả hàng */
+  returnedTotal: number
   /** Chỉ Chủ: lãi gộp của hoá đơn (BR13) */
   grossProfit?: number
 }

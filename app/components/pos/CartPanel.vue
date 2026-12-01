@@ -27,6 +27,10 @@ function decrease(key: string, qty: number, name: string) {
     })
   }
 }
+function increase(key: string, qty: number) {
+  const err = cart.setQuantity(key, qty + 1)
+  if (err) toast.add({ title: err, color: 'warning', icon: 'i-lucide-package-x', duration: 2500 })
+}
 function pickCash(v: number | null) { cart.method = 'cash'; cart.cashReceived = v }
 </script>
 
@@ -52,7 +56,7 @@ function pickCash(v: number | null) { cart.method = 'cash'; cart.cashReceived = 
               <UIcon :name="l.quantity > 1 ? 'i-lucide-minus' : 'i-lucide-trash-2'" class="size-4" :class="{ 'text-red-600': l.quantity === 1 }" />
             </button>
             <span class="money w-8 text-center font-bold" :aria-label="`Số lượng ${l.quantity}`">{{ l.quantity }}</span>
-            <button type="button" class="flex size-10 items-center justify-center text-slate-600 active:bg-white" :aria-label="`Thêm ${l.name}`" @click="cart.setQuantity(l.key, l.quantity + 1)">
+            <button type="button" class="flex size-10 items-center justify-center text-slate-600 active:bg-white" :aria-label="`Thêm ${l.name}`" @click="increase(l.key, l.quantity)">
               <UIcon name="i-lucide-plus" class="size-4" />
             </button>
           </div>

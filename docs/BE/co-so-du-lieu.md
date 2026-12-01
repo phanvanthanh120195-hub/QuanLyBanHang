@@ -21,7 +21,7 @@
 |---|---|
 | `invoices.status`, `purchase_receipts.status` | 1 = hoàn thành, 2 = đã huỷ |
 | `stocktakes.status` | 1 = nháp, 2 = đã cân bằng |
-| `stock_movements.type` | 1 nhập, 2 bán, 3 huỷ HĐ (hoàn kho), 4 huỷ phiếu nhập, 5 kiểm kho, 6 xuất huỷ |
+| `stock_movements.type` | 1 nhập, 2 bán, 3 huỷ HĐ (hoàn kho), 4 huỷ phiếu nhập, 5 kiểm kho, 6 xuất huỷ, 7 khách trả hàng |
 | `cash_transactions.type` | 1 thu bán hàng, 2 hoàn tiền huỷ HĐ, 3 thu nợ, 4 trả NCC, 5 thu khác, 6 chi khác, 7 chủ rút tiền, 8 chủ bỏ thêm tiền lẻ, 9 hoàn tiền trả NCC (huỷ phiếu nhập) |
 | `cash_transactions.method` | 1 tiền mặt, 2 chuyển khoản |
 
@@ -69,7 +69,12 @@ create table products (
   barcode       varchar(30)  unique,
   sale_price    bigint       not null check (sale_price >= 0),
   cost_price    bigint       not null default 0 check (cost_price >= 0),
-  stock_qty     integer      not null default 0,     -- được âm (BR09)
+  stock_qty     integer      not null default 0 check (stock_qty >= 0),  -- KHÔNG được âm (0010)
+  max_stock     integer      check (max_stock >= 0),                     -- định mức tồn tối đa (0007)
+  brand         varchar(100),                                           -- thương hiệu (0011)
+  location      varchar(100),                                           -- vị trí để hàng (0011)
+  weight        varchar(30),                                            -- "55gr", "320ml" (0011)
+  image_version integer,                                                -- null = chưa có ảnh; tăng mỗi lần đổi ảnh (0011)
   min_stock     integer      not null default 0 check (min_stock >= 0),
   track_expiry  boolean      not null default false,
   is_quick_pick boolean      not null default false,
@@ -103,8 +108,13 @@ create table price_history (
 -- ===== Đối tác =====
 create table suppliers (
   id        bigint generated always as identity primary key,
+  code      varchar(20)  not null,          -- NCC000001… tự sinh, hoặc tự đặt; unique không phân biệt hoa/thường (0009)
   name      varchar(200) not null,
   phone     varchar(20),
+  email     varchar(200),
+  address   varchar(300),                   -- số nhà, tên đường
+  province  varchar(100),                   -- 1 trong 34 tỉnh/thành (shared/core/provinces.ts)
+  ward      varchar(100),                   -- phường/xã (đơn vị hành chính 2 cấp từ 01/07/2025)
   note      text,
   is_active boolean not null default true
 );
@@ -226,11 +236,47 @@ create table invoice_lines (
   check (line_total = quantity * unit_price - line_discount)
 );
 
+-- ===== Ảnh sản phẩm (0011) — bảng riêng để danh sách không phải đọc byte ảnh =====
+create table product_images (
+  product_id bigint      primary key references products(id),
+  mime       varchar(20) not null check (mime in ('image/webp', 'image/jpeg', 'image/png')),
+  data       bytea       not null check (octet_length(data) between 1 and 300000),
+  updated_at timestamptz not null default now()
+);
+
+-- ===== Trả hàng (0010) — chỉ ghi thêm, không sửa/xoá =====
+create table sales_returns (
+  id              bigint generated always as identity primary key,
+  code            varchar(20) not null unique,                  -- TH000001
+  request_id      uuid        not null unique,                  -- BR10
+  invoice_id      bigint      not null references invoices(id),
+  cash_session_id bigint references cash_sessions(id),
+  business_date   date        not null,
+  total_refund    bigint      not null check (total_refund >= 0),
+  refund_method   smallint    not null check (refund_method in (1,2)),
+  reason          varchar(500),
+  created_at      timestamptz not null default now(),
+  created_by      uuid        not null references auth.users(id)
+);
+
+create table sales_return_lines (
+  id              bigint generated always as identity primary key,
+  return_id       bigint       not null references sales_returns(id),
+  invoice_line_id bigint       not null references invoice_lines(id),
+  product_id      bigint       not null references products(id),
+  product_name    varchar(200) not null,
+  unit_name       varchar(20)  not null,
+  factor          integer      not null check (factor >= 1),
+  quantity        integer      not null check (quantity > 0),
+  refund_amount   bigint       not null check (refund_amount >= 0),
+  cost_price      bigint       not null check (cost_price >= 0)   -- giá vốn 1 đơn vị gốc lúc BÁN
+);
+
 -- ===== Sổ kho & sổ quỹ (chỉ ghi thêm) =====
 create table stock_movements (
   id         bigint generated always as identity primary key,
   product_id bigint      not null references products(id),
-  type       smallint    not null check (type between 1 and 6),
+  type       smallint    not null check (type between 1 and 7),
   qty_change integer     not null check (qty_change <> 0),
   qty_after  integer     not null,
   ref_type   varchar(30),
@@ -373,7 +419,7 @@ insert into document_sequences (prefix) values ('HD'), ('PN'), ('PT'), ('PC'), (
 
 insert into settings (key, value) values
   ('shopName',           '"Tạp hoá"'),
-  ('allowNegativeStock', 'true'),
+  ('allowNegativeStock', 'true'),   -- không còn dùng từ 0010 (luôn chặn tồn âm)
   ('sellerMaxDiscount',  '0'),
   ('sellerCanPurchase',  'false'),
   ('bankAccount',        'null');

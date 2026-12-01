@@ -65,7 +65,12 @@ export default defineNuxtConfig({
   // Đóng gói sẵn icon vào app — CSP chỉ cho gọi về chính domain, không gọi API Iconify
   icon: {
     provider: 'none',
-    clientBundle: { scan: true },
+    clientBundle: {
+      scan: true,
+      // Khai báo sẵn icon dùng trong menu/trang mới — chế độ dev chỉ quét icon lúc khởi động
+      icons: ['lucide:undo-2', 'lucide:folder-tree', 'lucide:hand-coins', 'lucide:list-checks', 'lucide:map-pin', 'lucide:package-x', 'lucide:lock',
+        'lucide:image', 'lucide:image-plus', 'lucide:image-up', 'lucide:trash-2', 'lucide:circle-play', 'lucide:loader-circle', 'lucide:chevron-down', 'lucide:chevron-up', 'lucide:info'],
+    },
   },
 
   app: {

@@ -36,13 +36,19 @@ export interface ProductListItem {
   costPrice?: number
   stockQty: number
   minStock: number
+  maxStock: number | null
   isQuickPick: boolean
   isActive: boolean
+  trackExpiry: boolean
+  brand: string | null
+  location: string | null
+  weight: string | null
+  /** null = chưa có ảnh. Ảnh: GET /api/products/:id/image?v=<imageVersion> */
+  imageVersion: number | null
   unitCount: number
 }
 
 export interface ProductDetail extends Omit<ProductListItem, 'unitCount'> {
-  trackExpiry: boolean
   version: number
   updatedAt: string
   units: ProductUnitDto[]

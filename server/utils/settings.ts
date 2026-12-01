@@ -6,7 +6,6 @@ import { insertAudit } from './audit'
 /** Giá trị mặc định khi chưa có trong bảng settings (co-so-du-lieu.md §6) */
 const DEFAULTS: ShopSettings = {
   shopName: 'Tạp hoá',
-  allowNegativeStock: true,
   sellerMaxDiscount: 0,
   sellerCanPurchase: false,
   bankAccount: null,

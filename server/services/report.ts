@@ -70,18 +70,30 @@ export async function endOfDay(db: Exec, date: string | undefined, actor: Actor)
       and received_at >= (${d}::date)::timestamp at time zone ${TZ}
       and received_at <  (${d}::date + 1)::timestamp at time zone ${TZ}`)
 
+  // Trả hàng theo ngày lập phiếu: giảm doanh thu & lãi của ngày đó
+  const [ret] = await db.execute<{ c: number; total: string; cash: string; transfer: string }>(sql`
+    select count(*)::int c, coalesce(sum(total_refund), 0) total,
+           coalesce(sum(total_refund) filter (where refund_method = 1), 0) cash,
+           coalesce(sum(total_refund) filter (where refund_method = 2), 0) transfer
+    from sales_returns where business_date = ${d}`)
+  const [retGp] = await db.execute<{ g: string }>(sql`
+    select coalesce(sum(l.refund_amount - l.quantity * l.factor * l.cost_price), 0) g
+    from sales_return_lines l join sales_returns r on r.id = l.return_id
+    where r.business_date = ${d}`)
+
   return {
     scope: 'owner',
     date: d,
     invoiceCount: n(agg?.completed),
     cancelledCount: n(agg?.cancelled),
-    netRevenue: n(agg?.total),
-    grossProfit: n(gp?.g) - n(agg?.discount),
+    netRevenue: n(agg?.total) - n(ret?.total),
+    grossProfit: n(gp?.g) - n(agg?.discount) - n(retGp?.g),
     byMethod: { cash: n(agg?.cash), transfer: n(agg?.transfer), debt: n(agg?.debt) },
     byHour,
     topProducts: top.map(r => ({ productId: n(r.product_id), name: r.name, baseUnit: r.base_unit, qty: r.qty, revenue: n(r.revenue) })),
     cancelled: cancelled.map(r => ({ id: n(r.id), code: r.code, time: new Date(r.created_at).toISOString(), by: r.by, reason: r.reason, total: n(r.total) })),
     lowStock: low.map(r => ({ productId: n(r.id), name: r.name, baseUnit: r.base_unit, stockQty: r.stock_qty, minStock: r.min_stock })),
     purchases: { count: n(pur?.c), total: n(pur?.total), paid: n(pur?.paid) },
+    returns: { count: n(ret?.c), total: n(ret?.total), cash: n(ret?.cash), transfer: n(ret?.transfer) },
   }
 }

@@ -81,7 +81,6 @@
 | Bán online, giao hàng, sàn TMĐT | Không phù hợp mô hình |
 | Hoá đơn điện tử, kế toán thuế | Hộ kinh doanh nhỏ, làm sau nếu luật bắt buộc |
 | Microservices, tách `reportapi` | Bài học của KiotViet đúng ở quy mô triệu cửa hàng, không đúng ở quy mô 1 tiệm |
-| Trả hàng có phiếu riêng | Đồ uống hiếm khi trả. Dùng **huỷ hoá đơn** + bán lại là đủ |
 
 ---
 
@@ -408,7 +407,7 @@ Người bán nhập **số tiền đếm được trước**, sau đó hệ th�
 | **BR06** | Mọi thay đổi tồn kho **phải đi kèm 1 dòng `StockMovements`**. `Products.StockQty` = tổng các dòng đó (giữ sẵn để đọc nhanh) | Biết món nào hụt, hụt từ lúc nào |
 | **BR07** | **Giá vốn bình quân gia quyền**, tính lại mỗi lần nhập: `giáMới = (tồnCũ × giáCũ + SLnhập × giáNhập) / (tồnCũ + SLnhập)`. Nếu `tồnCũ ≤ 0` thì `giáMới = giáNhập`. Làm tròn về đồng | Lãi gộp sát thực tế khi giá nhập thay đổi |
 | **BR08** | Dòng hoá đơn **chụp lại** tên sản phẩm, giá bán, giá vốn tại thời điểm bán | Đổi giá sau này không làm sai báo cáo cũ |
-| **BR09** | Cho phép **tồn kho âm** nhưng cảnh báo (mặc định bật, chỉnh được trong Cài đặt) | Ngày sự kiện không được chặn bán chỉ vì quên nhập phiếu. Hôm sau nhập bù và kiểm kho |
+| **BR09** | **Không cho tồn kho âm** (đổi ngày 01/12/2026 theo yêu cầu chủ tiệm). Hết hàng thì không bán được; DB có `CHECK (stock_qty >= 0)` | Số liệu tồn kho luôn đúng thực tế. Phải nhập phiếu trước khi bán |
 | **BR10** | Mỗi lần thanh toán có `RequestId` (GUID do client tạo), **duy nhất** trong DB | Bấm 2 lần hoặc mạng chập chờn không tạo 2 hoá đơn |
 | **BR11** | Mỗi hoá đơn có `BusinessDate` = ngày theo **giờ Việt Nam (UTC+7)**. `CreatedAt` lưu UTC | Báo cáo theo ngày đơn giản, không lệch ngày lúc 0h–7h sáng |
 | **BR12** | Mã chứng từ: `HD000001` (hoá đơn), `PN000001` (phiếu nhập), `PC/PT000001` (phiếu chi/thu), `KK000001` (kiểm kho). Cấp trong cùng transaction với chứng từ (khoá dòng bằng `SELECT … FOR UPDATE`) | Dễ đọc, không trùng kể cả khi 2 máy bán cùng lúc |

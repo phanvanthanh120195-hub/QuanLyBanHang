@@ -2,8 +2,13 @@
 
 export interface SupplierDto {
   id: number
+  code: string
   name: string
   phone: string | null
+  email: string | null
+  address: string | null
+  province: string | null
+  ward: string | null
   note: string | null
   isActive: boolean
   receiptCount: number

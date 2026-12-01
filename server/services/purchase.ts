@@ -37,20 +37,35 @@ const statusOf = (n: number): 'cancelled' | 'completed' => (n === DOC_STATUS.CAN
 
 export async function listSuppliers(db: Exec): Promise<SupplierDto[]> {
   return db.select({
-    id: s.id, name: s.name, phone: s.phone, note: s.note, isActive: s.isActive,
+    id: s.id, code: s.code, name: s.name, phone: s.phone, email: s.email,
+    address: s.address, province: s.province, ward: s.ward, note: s.note, isActive: s.isActive,
     receiptCount: sql<number>`(select count(*)::int from purchase_receipts r where r.supplier_id = ${s.id} and r.status = 1)`,
   }).from(s).orderBy(desc(s.isActive), asc(s.name))
 }
 
-export async function createSupplier(db: Db, input: SupplierCreateInput, actor: Actor): Promise<SupplierDto> {
-  return db.transaction(async (tx) => {
-    const [row] = await tx.insert(s).values({ name: input.name, phone: input.phone ?? null, note: input.note ?? null }).returning()
-    await insertAudit(tx, actor.ip, { userId: actor.userId, action: 'SupplierCreate', entity: 'suppliers', entityId: String(row!.id), newValues: { name: row!.name } })
-    return { ...row!, receiptCount: 0 }
-  })
+/** Trùng mã NCC (ux_suppliers_code, không phân biệt hoa/thường) → thông báo dễ hiểu */
+function supplierCodeTaken(e: unknown): never {
+  if (uniqueViolation(e)?.includes('code')) throw appError('BUSINESS_RULE', 'Mã nhà cung cấp đã tồn tại', { code: 'Mã này đã được dùng' })
+  throw e
 }
 
-export async function updateSupplier(db: Db, id: number, input: SupplierUpdateInput, actor: Actor): Promise<SupplierDto> {
+export async function createSupplier(db: Db, input: SupplierCreateInput, actor: Actor): Promise<SupplierDto> {
+  return db.transaction(async (tx) => {
+    const code = input.code || await nextCode(tx, 'NCC')
+    const [row] = await tx.insert(s).values({
+      code, name: input.name, phone: input.phone ?? null, email: input.email ?? null,
+      address: input.address ?? null, province: input.province ?? null, ward: input.ward ?? null, note: input.note ?? null,
+    }).returning()
+    await insertAudit(tx, actor.ip, { userId: actor.userId, action: 'SupplierCreate', entity: 'suppliers', entityId: String(row!.id), newValues: { code, name: row!.name } })
+    return { ...row!, receiptCount: 0 }
+  }).catch(supplierCodeTaken)
+}
+
+export async function updateSupplier(db: Db, id: number, rawInput: SupplierUpdateInput, actor: Actor): Promise<SupplierDto> {
+  // Xoá trắng ô mã khi sửa = giữ mã cũ (mã là bắt buộc)
+  const { code, ...rest } = rawInput
+  const input: Omit<SupplierUpdateInput, 'code'> & { code?: string } = code ? { ...rest, code } : rest
+  if (!Object.keys(input).length) throw appError('VALIDATION_ERROR', 'Không có gì để cập nhật')
   return db.transaction(async (tx) => {
     const [old] = await tx.select().from(s).where(eq(s.id, id)).for('update')
     if (!old) throw appError('NOT_FOUND', 'Không có nhà cung cấp này')
@@ -62,7 +77,7 @@ export async function updateSupplier(db: Db, id: number, input: SupplierUpdateIn
     })
     const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(pr).where(and(eq(pr.supplierId, id), eq(pr.status, DOC_STATUS.COMPLETED))) as [{ n: number }]
     return { ...row!, receiptCount: n }
-  })
+  }).catch(supplierCodeTaken)
 }
 
 // ======================= PHIẾU NHẬP — ĐỌC =======================
@@ -224,8 +239,14 @@ export async function cancelPurchase(db: Db, id: number, reason: string, actor: 
     const lines = await tx.select({ productId: prl.productId, qty: sql<number>`sum(${prl.quantity} * ${prl.factor})::int` })
       .from(prl).where(eq(prl.receiptId, id)).groupBy(prl.productId).orderBy(asc(prl.productId))
     for (const l of lines) {
+      // Không cho tồn âm: hàng của phiếu này đã bán bớt thì không huỷ được
       const [upd] = await tx.update(p).set({ stockQty: sql`${p.stockQty} - ${l.qty}`, updatedAt: nowIso() })
-        .where(eq(p.id, l.productId)).returning({ stockQty: p.stockQty })
+        .where(and(eq(p.id, l.productId), gte(p.stockQty, l.qty))).returning({ stockQty: p.stockQty })
+      if (!upd) {
+        const [cur] = await tx.select({ name: p.name, stockQty: p.stockQty, baseUnit: p.baseUnit }).from(p).where(eq(p.id, l.productId))
+        throw appError('BUSINESS_RULE',
+          `Không huỷ được: "${cur?.name}" chỉ còn ${cur?.stockQty ?? 0} ${cur?.baseUnit ?? ''}, phiếu này đã nhập ${l.qty} (đã bán bớt)`)
+      }
       await tx.insert(schema.stockMovements).values({
         productId: l.productId, type: STOCK_MOVEMENT.PURCHASE_CANCEL, qtyChange: -l.qty, qtyAfter: upd!.stockQty,
         refType: 'purchase', refId: id, note: `Huỷ phiếu ${rec.code}`, createdBy: actor.userId,

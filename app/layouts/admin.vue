@@ -7,9 +7,11 @@ const groups: { title: string; items: MenuItem[] }[] = [
   { title: 'Bán hàng', items: [
     { to: '/admin', label: 'Tổng quan', icon: 'i-lucide-layout-dashboard' },
     { to: '/admin/sales', label: 'Hoá đơn', icon: 'i-lucide-receipt-text' },
+    { to: '/admin/returns', label: 'Trả hàng', icon: 'i-lucide-undo-2' },
   ] },
   { title: 'Kho hàng', items: [
     { to: '/admin/products', label: 'Hàng hoá', icon: 'i-lucide-package' },
+    { to: '/admin/categories', label: 'Danh mục', icon: 'i-lucide-folder-tree' },
     { to: '/admin/purchases', label: 'Nhập hàng', icon: 'i-lucide-truck' },
   ] },
   { title: 'Quản lý', items: [
@@ -31,10 +33,11 @@ const moreOpen = ref(false)
 watch(() => route.path, () => { moreOpen.value = false })
 
 // Trang con thuộc về menu cha (vd Danh mục → Hàng hoá)
-const CHILDREN: Record<string, string[]> = { '/admin/products': ['/admin/categories'], '/admin/purchases': ['/admin/suppliers'] }
+const CHILDREN: Record<string, string[]> = { '/admin/purchases': ['/admin/suppliers'] }
 const SUB_TITLES: Record<string, string> = {
-  '/admin/categories': 'Danh mục', '/admin/products/import': 'Nhập Excel',
+  '/admin/products/import': 'Nhập Excel',
   '/admin/suppliers': 'Nhà cung cấp', '/admin/purchases/new': 'Lập phiếu nhập',
+  '/admin/returns/new': 'Lập phiếu trả',
 }
 const isActive = (to: string) => (to === '/admin'
   ? route.path === '/admin'

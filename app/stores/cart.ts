@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { vnd } from '#shared/core/money'
 import { invoiceTotals } from '#shared/core/pricing'
-import type { PosProduct, PosUnit } from './catalog'
+import { useCatalogStore, type PosProduct, type PosUnit } from './catalog'
 
 export interface CartLine {
   key: string                 // `${productId}:${unitId ?? 'base'}` — cùng món cùng đơn vị thì cộng dồn
@@ -33,8 +33,23 @@ export const useCartStore = defineStore('cart', {
     isEmpty: s => s.lines.length === 0,
   },
   actions: {
-    add(p: PosProduct, unit: PosUnit | null = null, qty = 1) {
+    /** Số đơn vị gốc của món đang nằm trong giỏ (cộng cả lon lẫn thùng) */
+    usedBase(productId: number, exceptKey?: string): number {
+      return this.lines.filter(l => l.productId === productId && l.key !== exceptKey).reduce((n, l) => n + l.quantity * l.factor, 0)
+    },
+    /**
+     * Thêm vào giỏ. KHÔNG cho vượt tồn kho (tồn không bao giờ âm — server cũng chặn).
+     * Trả về câu báo lỗi nếu không thêm được, null nếu đã thêm.
+     */
+    add(p: PosProduct, unit: PosUnit | null = null, qty = 1): string | null {
       const key = `${p.id}:${unit?.id ?? 'base'}`
+      const factor = unit?.factor ?? 1
+      const left = p.stockQty - this.usedBase(p.id)
+      if (qty * factor > left) {
+        return p.stockQty <= 0
+          ? `${p.name} đã hết hàng`
+          : `${p.name} chỉ còn ${p.stockQty} ${p.baseUnit}${left < p.stockQty ? ` (giỏ đã có ${p.stockQty - left})` : ''}`
+      }
       const found = this.lines.find(l => l.key === key)
       if (found) {
         found.quantity += qty
@@ -48,13 +63,21 @@ export const useCartStore = defineStore('cart', {
         })
       }
       this.pendingRequestId = null      // nội dung đơn đã đổi → yêu cầu mới
+      return null
     },
-    setQuantity(key: string, n: number) {
+    /** Đổi số lượng — tăng thì kiểm tra tồn kho. Trả về câu báo lỗi nếu vượt tồn. */
+    setQuantity(key: string, n: number): string | null {
       const l = this.lines.find(x => x.key === key)
-      if (!l) return
-      if (n <= 0) this.lines = this.lines.filter(x => x.key !== key)
-      else l.quantity = Math.min(Math.floor(n), 10_000)
+      if (!l) return null
+      if (n <= 0) { this.lines = this.lines.filter(x => x.key !== key); this.pendingRequestId = null; return null }
+      const want = Math.min(Math.floor(n), 10_000)
+      const p = useCatalogStore().byId.get(l.productId)
+      if (want > l.quantity && p && want * l.factor + this.usedBase(l.productId, key) > p.stockQty) {
+        return `${p.name} chỉ còn ${p.stockQty} ${p.baseUnit}`
+      }
+      l.quantity = want
       this.pendingRequestId = null
+      return null
     },
     remove(key: string) { this.setQuantity(key, 0) },
     /** Cập nhật giá/tên theo catalog mới. Trả về các món không còn bán (đã bỏ khỏi giỏ). */

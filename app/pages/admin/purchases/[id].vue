@@ -38,7 +38,7 @@ async function doCancel() {
 </script>
 
 <template>
-  <div class="mx-auto max-w-4xl">
+  <div>
     <UButton to="/admin/purchases" icon="i-lucide-arrow-left" label="Nhập hàng" color="neutral" variant="link" class="mb-2 -ms-2.5" />
 
     <div v-if="status === 'pending' && !rec" class="space-y-4"><USkeleton class="h-12 w-1/2" /><USkeleton class="h-64 w-full rounded-3xl" /></div>
@@ -103,7 +103,7 @@ async function doCancel() {
         <template #body>
           <div class="space-y-4">
             <UAlert color="warning" variant="subtle" icon="i-lucide-triangle-alert" title="Tồn kho sẽ bị trừ lại (có thể âm nếu đã bán)." description="Phiếu vẫn được giữ lại với trạng thái “Đã huỷ” — không xoá. Giá vốn không tính lại." />
-            <UFormField label="Lý do huỷ" required :error="reasonError">
+            <UFormField label="Lý do huỷ" required :error="reasonError || undefined">
               <UTextarea v-model="reason" :rows="3" placeholder="VD: nhập nhầm số lượng" class="w-full" autofocus />
             </UFormField>
             <div class="flex justify-end gap-2">

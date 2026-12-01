@@ -49,6 +49,39 @@ const { data, status, error, refresh } = await useAsyncData(
   { server: false, watch: [params] },
 )
 const filtering = computed(() => !!(params.value.search || params.value.categoryId || tab.value !== 'active'))
+// Bấm 1 dòng → mở khung chi tiết ngay dưới dòng đó (bấm lại để đóng)
+const expanded = ref<number | null>(null)
+const closing = ref<number | null>(null)          // khung đang thu lại (còn trên trang tới khi chạy xong)
+/**
+ * Chống "giật" khi đang mở dòng A mà bấm dòng B:
+ * - A nằm trên B và trang đủ chỗ cuộn → gỡ A ngay + cuộn bù đúng chiều cao A → B đứng yên dưới ngón tay/chuột.
+ * - Không cuộn bù được (đang ở đầu trang) → A thu lại mượt, B trượt lên từ từ thay vì nhảy.
+ */
+async function toggle(id: number, e: MouseEvent) {
+  const row = e.currentTarget as HTMLElement
+  const prev = expanded.value
+  if (prev === id) { closing.value = id; expanded.value = null; return }
+  if (prev === null) { expanded.value = id; return }
+
+  // Tìm trong ĐÚNG danh sách vừa bấm (bảng máy tính và thẻ điện thoại cùng nằm trong trang, 1 cái bị ẩn)
+  const prevPanel = row.closest('table, ul')?.querySelector<HTMLElement>(`[data-panel="${prev}"]`)
+  const box = (prevPanel?.closest('tr') as HTMLElement | null) ?? prevPanel
+  const rect = box?.getBoundingClientRect()
+  const above = !!rect && rect.top < row.getBoundingClientRect().top
+  if (rect && above && window.scrollY >= rect.height) {
+    const before = row.getBoundingClientRect().top
+    closing.value = null
+    expanded.value = id
+    await nextTick()
+    window.scrollBy({ top: row.getBoundingClientRect().top - before, behavior: 'instant' })
+  } else {
+    closing.value = prev
+    expanded.value = id
+  }
+}
+const shown = (id: number) => expanded.value === id || closing.value === id
+watch(params, () => { expanded.value = null; closing.value = null })
+
 const categoryItems = computed(() => [{ label: 'Tất cả danh mục', value: null }, ...categories.value.map(c => ({ label: c.name, value: c.id }))])
 </script>
 
@@ -126,9 +159,12 @@ const categoryItems = computed(() => [{ label: 'Tất cả danh mục', value: n
 
     <!-- Điện thoại: thẻ -->
     <ul class="space-y-2 md:hidden">
-      <li v-for="p in data.items" :key="p.id">
-        <NuxtLink :to="`/admin/products/${p.id}`" class="flex items-center gap-3 rounded-2xl border border-paper-line bg-white p-3 active:bg-paper" :class="{ 'opacity-60': !p.isActive }">
-          <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 font-bold text-brand-700">{{ p.name.charAt(0).toUpperCase() }}</span>
+      <li v-for="p in data.items" :key="p.id" class="overflow-hidden rounded-2xl border bg-white" :class="expanded === p.id ? 'border-brand-400 ring-2 ring-brand-100' : 'border-paper-line'">
+        <button type="button" class="flex w-full items-center gap-3 p-3 text-left active:bg-paper" :class="{ 'opacity-60': !p.isActive && expanded !== p.id }" :aria-expanded="expanded === p.id" @click="toggle(p.id, $event)">
+          <span class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-50 font-bold text-brand-700">
+            <img v-if="p.imageVersion" :src="productImageUrl(p)!" alt="" class="size-full object-cover" loading="lazy">
+            <template v-else>{{ p.name.charAt(0).toUpperCase() }}</template>
+          </span>
           <span class="min-w-0 flex-1">
             <span class="flex items-center gap-1.5 font-semibold">
               <span class="truncate">{{ p.name }}</span>
@@ -140,7 +176,10 @@ const categoryItems = computed(() => [{ label: 'Tất cả danh mục', value: n
             <span class="money block font-bold">{{ formatVnd(p.salePrice) }}đ</span>
             <CommonStockBadge :qty="p.stockQty" :min="p.minStock" class="mt-1" />
           </span>
-        </NuxtLink>
+        </button>
+        <CommonExpand v-if="shown(p.id)" :data-panel="p.id" :closing="closing === p.id && expanded !== p.id" @closed="closing = null">
+          <AdminProductDetailPanel :product="p" class="border-t border-paper-line" @changed="refresh()" />
+        </CommonExpand>
       </li>
     </ul>
 
@@ -154,15 +193,23 @@ const categoryItems = computed(() => [{ label: 'Tất cả danh mục', value: n
             <th class="px-4 py-3 text-right font-semibold">Giá bán</th>
             <th class="px-4 py-3 text-right font-semibold">Giá vốn</th>
             <th class="px-4 py-3 text-right font-semibold">Tồn kho</th>
-            <th class="w-24 px-4 py-3" />
+            <th class="w-14 px-4 py-3" />
           </tr>
         </thead>
         <tbody class="divide-y divide-paper-line">
+          <template v-for="p in data.items" :key="p.id">
           <tr
-            v-for="p in data.items" :key="p.id" class="cursor-pointer transition hover:bg-brand-50/40" :class="{ 'opacity-60': !p.isActive }"
-            @click="navigateTo(`/admin/products/${p.id}`)"
+            class="cursor-pointer transition" :aria-expanded="expanded === p.id"
+            :class="[expanded === p.id ? 'bg-brand-50/60' : 'hover:bg-brand-50/40', { 'opacity-60': !p.isActive && expanded !== p.id }]"
+            @click="toggle(p.id, $event)"
           >
             <td class="px-5 py-3">
+              <div class="flex items-center gap-3">
+              <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-paper">
+                <img v-if="p.imageVersion" :src="productImageUrl(p)!" alt="" class="size-full object-cover" loading="lazy">
+                <UIcon v-else name="i-lucide-package" class="size-5 text-slate-300" />
+              </span>
+              <div class="min-w-0">
               <p class="flex items-center gap-1.5 font-semibold">
                 {{ p.name }}
                 <UIcon v-if="p.isQuickPick" name="i-lucide-star" class="size-3.5 text-awning" title="Hay bán" />
@@ -171,15 +218,25 @@ const categoryItems = computed(() => [{ label: 'Tất cả danh mục', value: n
               <p class="mt-0.5 text-xs text-slate-500">
                 {{ p.code }}<template v-if="p.barcode"> · {{ p.barcode }}</template><template v-if="p.unitCount"> · +{{ p.unitCount }} đơn vị quy đổi</template>
               </p>
+              </div>
+              </div>
             </td>
             <td class="px-4 py-3 text-sm text-slate-600">{{ p.categoryName ?? '—' }}</td>
             <td class="money px-4 py-3 text-right font-semibold">{{ formatVnd(p.salePrice) }}<span class="text-xs font-normal text-slate-400">/{{ p.baseUnit }}</span></td>
             <td class="money px-4 py-3 text-right text-slate-600">{{ p.costPrice ? formatVnd(p.costPrice) : '—' }}</td>
             <td class="px-4 py-3 text-right"><CommonStockBadge :qty="p.stockQty" :min="p.minStock" :unit="p.baseUnit" /></td>
             <td class="px-4 py-3 text-right">
-              <UButton :to="`/admin/products/${p.id}`" icon="i-lucide-pencil" label="Sửa" color="neutral" variant="ghost" size="sm" @click.stop />
+              <UIcon :name="expanded === p.id ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="size-5 text-slate-400" />
             </td>
           </tr>
+          <tr v-if="shown(p.id)">
+            <td colspan="6" class="border-x-2 border-b-2 border-brand-300 p-0">
+              <CommonExpand :data-panel="p.id" :closing="closing === p.id && expanded !== p.id" @closed="closing = null">
+                <AdminProductDetailPanel :product="p" @changed="refresh()" />
+              </CommonExpand>
+            </td>
+          </tr>
+          </template>
         </tbody>
       </table>
     </div>

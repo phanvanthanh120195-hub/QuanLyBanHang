@@ -66,6 +66,10 @@ const productFields = {
   barcode,
   salePrice: money,
   minStock: qty('Tồn tối thiểu', 100_000).optional(),
+  maxStock: qty('Tồn tối đa', 1_000_000).nullable().optional(),
+  brand: z.preprocess(emptyToNull, z.string().trim().max(100, 'Tối đa 100 ký tự').nullable()).optional(),
+  location: z.preprocess(emptyToNull, z.string().trim().max(100, 'Tối đa 100 ký tự').nullable()).optional(),
+  weight: z.preprocess(emptyToNull, z.string().trim().max(30, 'Tối đa 30 ký tự').nullable()).optional(),
   trackExpiry: z.boolean().optional(),
   isQuickPick: z.boolean().optional(),
   units: z.array(unitSchema).max(5, 'Tối đa 5 đơn vị quy đổi').optional(),
@@ -109,6 +113,13 @@ export const importRowSchema = z.object({
 
 export const importSchema = z.object({
   rows: z.array(importRowSchema).min(1, 'Không có dòng nào').max(200, 'Tối đa 200 dòng mỗi lần'),
+}).strict()
+
+// ===== Ảnh sản phẩm (FE đã nén) =====
+export const PRODUCT_IMAGE_MAX_BYTES = 300_000
+export const productImageSchema = z.object({
+  mime: z.enum(['image/webp', 'image/jpeg', 'image/png'], { error: 'Chỉ nhận ảnh WebP, JPEG, PNG' }),
+  data: z.base64('Dữ liệu ảnh không hợp lệ').max(Math.ceil(PRODUCT_IMAGE_MAX_BYTES / 3) * 4, 'Ảnh quá lớn (tối đa 300 KB sau khi nén)'),
 }).strict()
 
 export type CategoryCreateInput = z.infer<typeof categoryCreateSchema>
