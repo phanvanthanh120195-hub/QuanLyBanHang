@@ -23,7 +23,9 @@ export function useDb(event: H3Event): Db {
   if (event.context.db) return event.context.db
 
   const env = (event.context.cloudflare as { env?: CloudflareEnv } | undefined)?.env
-  const hyperdrive = env?.HYPERDRIVE?.connectionString
+  // `pnpm dev` cũng giả lập binding trong wrangler.toml (Hyperdrive → localConnectionString = DB Docker ở máy).
+  // Ở dev luôn dùng NUXT_DATABASE_URL (Supabase) như trước; Hyperdrive chỉ dùng khi chạy trên Cloudflare / wrangler dev.
+  const hyperdrive = import.meta.dev ? undefined : env?.HYPERDRIVE?.connectionString
 
   if (hyperdrive) {
     const client = postgres(hyperdrive, { max: 5, fetch_types: false })

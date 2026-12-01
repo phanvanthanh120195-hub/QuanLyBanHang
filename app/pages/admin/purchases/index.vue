@@ -4,7 +4,7 @@ import { businessDate } from '#shared/core/business-date'
 import type { Paged } from '#shared/types/catalog'
 import type { PurchaseListItem } from '#shared/types/purchase'
 
-definePageMeta({ layout: 'admin', roles: ['owner'] })
+definePageMeta({ layout: 'admin', roles: ['owner'], wide: true })
 useHead({ title: 'Nhập hàng · Tạp hoá' })
 
 const api = useApi()

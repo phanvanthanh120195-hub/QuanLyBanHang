@@ -2,7 +2,7 @@
 /** Tổng quan: số liệu hôm nay (báo cáo cuối ngày) + các bước bắt đầu khi chưa có dữ liệu. */
 import type { EndOfDay, EndOfDayOwner } from '#shared/types/report'
 
-definePageMeta({ layout: 'admin', roles: ['owner'] })
+definePageMeta({ layout: 'admin', roles: ['owner'], wide: true })
 useHead({ title: 'Tổng quan · Tạp hoá' })
 
 const auth = useAuthStore()

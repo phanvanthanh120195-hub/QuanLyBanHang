@@ -7,6 +7,8 @@ declare module '#app' {
     public?: boolean
     /** Trang nhập liệu: ẩn thanh menu dưới trên điện thoại (thanh Lưu nằm sát đáy) */
     focus?: boolean
+    /** Trang chính trong menu: rộng hết màn hình (trang con / Cài đặt giữ max-w-6xl) */
+    wide?: boolean
   }
 }
 

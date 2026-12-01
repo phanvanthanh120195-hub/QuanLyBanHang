@@ -4,7 +4,7 @@ import { businessDate } from '#shared/core/business-date'
 import type { UserProfileDto } from '#shared/types/auth'
 import type { SalePage } from '#shared/types/sale'
 
-definePageMeta({ layout: 'admin', roles: ['owner'] })
+definePageMeta({ layout: 'admin', roles: ['owner'], wide: true })
 useHead({ title: 'Hoá đơn · Tạp hoá' })
 
 const api = useApi()

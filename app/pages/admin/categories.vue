@@ -3,7 +3,7 @@
 import { categoryCreateSchema } from '#shared/schemas/catalog'
 import type { CategoryDto } from '#shared/types/catalog'
 
-definePageMeta({ layout: 'admin', roles: ['owner'] })
+definePageMeta({ layout: 'admin', roles: ['owner'], wide: true })
 useHead({ title: 'Danh mục · Tạp hoá' })
 
 const api = useApi()

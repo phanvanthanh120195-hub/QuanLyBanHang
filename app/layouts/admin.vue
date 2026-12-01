@@ -109,7 +109,7 @@ const initial = computed(() => (auth.user?.displayName ?? '?').trim().charAt(0).
         <BrandAwning :size="12" />
       </header>
 
-      <main class="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 md:px-8 md:pb-10 md:pt-8" :class="route.meta.focus ? 'pb-8' : 'pb-28'">
+      <main class="mx-auto w-full flex-1 px-4 pt-5 md:px-8 md:pb-10 md:pt-8" :class="[route.meta.focus ? 'pb-8' : 'pb-28', route.meta.wide ? 'max-w-none' : 'max-w-6xl']">
         <AdminMonthEndNotice v-if="auth.user?.role === 'owner'" />
         <slot />
       </main>

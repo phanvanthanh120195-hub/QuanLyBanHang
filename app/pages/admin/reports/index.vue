@@ -5,7 +5,7 @@ import { RANGE_PRESETS, addDays, presetRange, vnDate, type RangePreset } from '#
 import type { ShopSettings } from '#shared/schemas/settings'
 import type { EndOfDayOwner, ReportExport } from '#shared/types/report'
 
-definePageMeta({ layout: 'admin', roles: ['owner'] })
+definePageMeta({ layout: 'admin', roles: ['owner'], wide: true })
 useHead({ title: 'Báo cáo · Tạp hoá' })
 
 const api = useApi()

@@ -3,7 +3,7 @@
 import { businessDate } from '#shared/core/business-date'
 import type { ReturnPage } from '#shared/types/return'
 
-definePageMeta({ layout: 'admin', roles: ['owner'] })
+definePageMeta({ layout: 'admin', roles: ['owner'], wide: true })
 useHead({ title: 'Trả hàng · Tạp hoá' })
 
 const api = useApi()

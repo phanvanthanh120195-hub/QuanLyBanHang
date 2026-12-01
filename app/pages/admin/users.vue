@@ -4,7 +4,7 @@ import { updateUserSchema, type UpdateUserInput } from '#shared/schemas/user'
 import { ROLE_LABELS, ROLES, type UserProfileDto } from '#shared/types/auth'
 
 // Người dùng — FE/quan-tri.md §6. API: GET/PATCH /api/users (BE/api.md §2)
-definePageMeta({ layout: 'admin', roles: ['owner'] })
+definePageMeta({ layout: 'admin', roles: ['owner'], wide: true })
 useHead({ title: 'Người dùng · Tạp hoá' })
 
 const api = useApi()

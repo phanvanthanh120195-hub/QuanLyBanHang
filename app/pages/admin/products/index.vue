@@ -2,7 +2,7 @@
 /** Danh sách hàng hoá — FE/quan-tri.md §2.1. API: GET /api/products (BE/api.md §3) */
 import type { Paged, ProductListItem } from '#shared/types/catalog'
 
-definePageMeta({ layout: 'admin', roles: ['owner'] })
+definePageMeta({ layout: 'admin', roles: ['owner'], wide: true })
 useHead({ title: 'Hàng hoá · Tạp hoá' })
 
 const api = useApi()
