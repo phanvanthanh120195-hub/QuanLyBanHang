@@ -80,6 +80,12 @@ export const useCartStore = defineStore('cart', {
       return null
     },
     remove(key: string) { this.setQuantity(key, 0) },
+    /** Khách đưa thêm 1 tờ (1k, 2k, 5k…) → cộng dồn vào "Khách đưa", tự chuyển sang tiền mặt */
+    addCash(amount: number) {
+      this.method = 'cash'
+      this.cashReceived = Math.min((this.cashReceived ?? 0) + amount, 100_000_000)
+    },
+    resetCash() { this.cashReceived = null },
     /** Cập nhật giá/tên theo catalog mới. Trả về các món không còn bán (đã bỏ khỏi giỏ). */
     reprice(byId: Map<number, PosProduct>): string[] {
       const removed: string[] = []

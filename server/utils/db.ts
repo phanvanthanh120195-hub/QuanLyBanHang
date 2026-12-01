@@ -29,7 +29,9 @@ export function useDb(event: H3Event): Db {
     const client = postgres(hyperdrive, { max: 5, fetch_types: false })
     const db = createDb(client)
     event.context.db = db
-    event.waitUntil(client.end({ timeout: 5 }))
+    // KHÔNG gọi client.end() ở đây: end() chặn mọi truy vấn gửi sau đó (CONNECTION_ENDED).
+    // Đóng SAU KHI đã trả response — server/plugins/db-close.ts
+    event.context.pgClient = client
     return db
   }
 

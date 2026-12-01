@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CASH_BILLS } from '#shared/core/pricing'
 /**
  * Màn hình bán hàng — FE/ban-hang-pos.md. Mục tiêu: < 10 giây / đơn, bấm bằng 1 tay.
  * API: GET /api/pos/catalog, POST /api/sales (BE/api.md §5)
@@ -167,13 +168,27 @@ function onHotkey(e: KeyboardEvent) {
           <BrandLogo inverted :size="34" :show-text="false" class="shrink-0" />
           <UInput
             ref="searchEl" v-model="search" data-scan-ok placeholder="Tìm món / quét mã…" icon="i-lucide-search" size="lg"
-            class="min-w-0 flex-1" :ui="{ base: 'bg-white text-slate-900' }" aria-label="Tìm món hoặc quét mã vạch"
+            class="min-w-0 flex-1 md:w-[15%] md:min-w-52 md:flex-none" :ui="{ base: 'bg-white text-slate-900' }" aria-label="Tìm món hoặc quét mã vạch"
             @keydown.enter.prevent="onSearchEnter"
           >
             <template v-if="search" #trailing>
               <UButton icon="i-lucide-x" color="neutral" variant="link" aria-label="Xoá tìm kiếm" @click="search = ''" />
             </template>
           </UInput>
+          <!-- Khách đưa nhiều tờ lẻ: bấm từng tờ để cộng dồn (máy tính / máy tính bảng) -->
+          <div class="hidden min-w-0 items-center gap-1.5 md:flex" role="group" aria-label="Cộng tiền khách đưa">
+            <span class="shrink-0 ps-2 text-sm text-brand-100">Khách đưa</span>
+            <button
+              v-for="b in CASH_BILLS" :key="b" type="button" :disabled="cart.isEmpty"
+              class="money h-9 shrink-0 rounded-lg bg-white/10 px-3 text-sm font-bold text-white transition hover:bg-white/20 active:bg-white/30 disabled:opacity-40"
+              :aria-label="`Cộng ${formatVnd(b)} đồng vào tiền khách đưa`" @click="cart.addCash(b)"
+            >+{{ formatVndShort(b) }}</button>
+            <span v-if="cart.method === 'cash' && cart.cashReceived" class="money flex h-9 shrink-0 items-center gap-1 rounded-lg bg-awning px-2.5 text-sm font-extrabold text-amber-950" data-testid="cash-received-chip">
+              {{ formatVnd(cart.cashReceived) }}đ
+              <button type="button" class="rounded p-0.5 hover:bg-black/10" aria-label="Xoá tiền khách đưa" @click="cart.resetCash()"><UIcon name="i-lucide-x" class="size-3.5" /></button>
+            </span>
+          </div>
+          <span class="flex-1" />
           <UButton to="/pos/history" icon="i-lucide-history" color="neutral" variant="ghost" class="text-white hover:bg-white/10" aria-label="Hoá đơn hôm nay" />
           <UButton v-if="auth.isOwner" to="/admin" icon="i-lucide-layout-dashboard" color="neutral" variant="ghost" class="text-white hover:bg-white/10" aria-label="Quản lý" />
           <UButton icon="i-lucide-log-out" color="neutral" variant="ghost" class="text-white hover:bg-white/10" :aria-label="`Đăng xuất ${auth.user?.displayName ?? ''}`" @click="auth.logout()" />

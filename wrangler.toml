@@ -15,8 +15,9 @@ binding = "ASSETS"
 [observability]
 enabled = true
 
-# M1: thêm Hyperdrive (kết nối Supabase)
-# [[hyperdrive]]
-# binding = "HYPERDRIVE"
-# id = "<hyperdrive-id>"
-# localConnectionString = "postgres://postgres:dev@localhost:5440/taphoa"
+# Kết nối Supabase qua Hyperdrive (scripts/cf-setup.ts)
+[[hyperdrive]]
+binding = "HYPERDRIVE"
+id = "e156b483b75e4708bc7e162310f0d41a"
+# wrangler dev / e2e: dùng DB Docker ở máy
+localConnectionString = "postgres://postgres:dev@localhost:5440/taphoa"

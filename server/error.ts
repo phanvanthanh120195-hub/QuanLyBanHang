@@ -32,7 +32,9 @@ export default defineNitroErrorHandler((error, event) => {
 
   if (status >= 500) {
     // Chỉ ghi đường dẫn + thông báo lỗi, không ghi body/cookie của request
-    console.error(`[api] ${event.method} ${path} → ${status}: ${error.message}`)
+    // Kèm lỗi gốc của PostgreSQL (Drizzle bọc 2 lớp: H3Error → DrizzleQueryError → PostgresError) — chỉ mã + câu báo
+    const pg = findPgCause(error)
+    console.error(`[api] ${event.method} ${path} → ${status}: ${error.message.split('\nparams:')[0]}${pg ? ` | pg ${pg.code}: ${pg.message}` : ''}`)
   }
 
   setResponseStatus(event, status)
@@ -42,6 +44,15 @@ export default defineNitroErrorHandler((error, event) => {
   })
   return send(event, JSON.stringify(body))
 })
+
+function findPgCause(e: unknown): { code: string; message: string } | null {
+  for (let cur = e, i = 0; cur && i < 5; cur = (cur as { cause?: unknown }).cause, i++) {
+    const c = cur as { code?: unknown; message?: unknown; name?: unknown }
+    if (typeof c.code === 'string' && /^[0-9A-Z]{5}$/.test(c.code)) return { code: c.code, message: String(c.message) }
+    if (c.name === 'PostgresError' || (typeof c.code === 'string' && c.code !== 'INTERNAL' && i > 0)) return { code: String(c.code), message: String(c.message) }
+  }
+  return null
+}
 
 function hasIssues(x: unknown): x is { issues: { path: PropertyKey[]; message: string }[] } {
   return typeof x === 'object' && x !== null && Array.isArray((x as { issues?: unknown }).issues)

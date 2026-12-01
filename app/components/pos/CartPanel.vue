@@ -2,7 +2,7 @@
 /**
  * Giỏ hàng + thanh toán (FE/ban-hang-pos.md §3–4). Dùng ở cột phải (máy tính) và bảng trượt (điện thoại).
  */
-import { quickCashOptions } from '#shared/core/pricing'
+import { CASH_BILLS, quickCashOptions } from '#shared/core/pricing'
 
 const props = defineProps<{ submitting: boolean; retryable: boolean }>()
 const emit = defineEmits<{ pay: [] }>()
@@ -101,6 +101,13 @@ function onCashEnter() { if (!short.value && !cart.isEmpty) emit('pay') }
       <div v-if="cart.method === 'cash' && !cart.isEmpty" class="flex items-center gap-3" @keydown.enter.prevent="onCashEnter">
         <label for="cash-received" class="shrink-0 font-semibold text-slate-600">Khách đưa</label>
         <CommonMoneyInput id="cash-received" v-model="cashInput" :placeholder="formatVnd(total)" size="xl" data-testid="cash-input" />
+      </div>
+      <div v-if="cart.method === 'cash' && !cart.isEmpty" class="grid grid-cols-5 gap-1.5 md:hidden" role="group" aria-label="Cộng tiền khách đưa">
+        <button
+          v-for="b in CASH_BILLS" :key="b" type="button" class="money h-10 rounded-lg border border-paper-line bg-paper text-sm font-bold active:bg-white"
+          @click="cart.addCash(b)"
+        >+{{ formatVndShort(b) }}</button>
+        <button type="button" class="h-10 rounded-lg border border-paper-line text-sm text-slate-500 active:bg-paper" aria-label="Xoá tiền khách đưa" @click="cart.resetCash()">Xoá</button>
       </div>
 
       <p v-if="cart.method === 'cash' && !cart.isEmpty && short" class="flex items-baseline justify-between rounded-xl bg-red-50 px-3 py-2" data-testid="change">
