@@ -32,7 +32,7 @@ const steps = [
         </p>
         <p v-else class="mt-2 max-w-md text-brand-100/85">Số liệu bán hàng hôm nay sẽ hiện ở đây khi có hoá đơn đầu tiên.</p>
       </div>
-      <UButton to="/pos" icon="i-lucide-shopping-cart" label="Mở màn hình bán hàng" size="xl" class="h-12 bg-awning font-bold text-amber-950 hover:bg-amber-400" />
+      <UButton to="/pos" target="_blank" icon="i-lucide-shopping-cart" label="Mở màn hình bán hàng" size="xl" class="h-12 bg-awning font-bold text-amber-950 hover:bg-amber-400" />
     </div>
   </section>
 
@@ -50,7 +50,7 @@ const steps = [
     <h2 class="mb-3 text-lg font-bold">Bắt đầu sử dụng</h2>
     <ol class="grid gap-3 sm:grid-cols-2">
       <li v-for="(s, i) in steps" :key="s.title">
-        <NuxtLink :to="s.to" class="group flex h-full gap-4 rounded-2xl border border-paper-line bg-white p-4 transition hover:border-brand-300 hover:shadow-sm">
+        <NuxtLink :to="s.to" :target="s.to === '/pos' ? '_blank' : undefined" class="group flex h-full gap-4 rounded-2xl border border-paper-line bg-white p-4 transition hover:border-brand-300 hover:shadow-sm">
           <span class="relative flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
             <UIcon :name="s.icon" class="size-6" />
             <span class="absolute -left-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-awning text-[11px] font-bold text-amber-950">{{ i + 1 }}</span>

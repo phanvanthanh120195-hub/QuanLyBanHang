@@ -167,7 +167,7 @@ function onHotkey(e: KeyboardEvent) {
           <BrandLogo inverted :size="34" :show-text="false" class="shrink-0" />
           <UInput
             ref="searchEl" v-model="search" data-scan-ok placeholder="Tìm món / quét mã…" icon="i-lucide-search" size="lg"
-            class="min-w-0 flex-1 md:w-[15%] md:min-w-52 md:flex-none" :ui="{ base: 'bg-white text-slate-900' }" aria-label="Tìm món hoặc quét mã vạch"
+            class="min-w-0 flex-1 md:w-[25%] md:min-w-52 md:flex-none" :ui="{ base: 'bg-white text-slate-900' }" aria-label="Tìm món hoặc quét mã vạch"
             @keydown.enter.prevent="onSearchEnter"
           >
             <template v-if="search" #trailing>

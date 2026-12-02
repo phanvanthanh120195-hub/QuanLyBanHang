@@ -61,7 +61,7 @@ const initial = computed(() => (auth.user?.displayName ?? '?').trim().charAt(0).
 
       <div class="relative px-4">
         <UButton
-          to="/pos" icon="i-lucide-shopping-cart" label="Bán hàng" size="xl" block
+          to="/pos" target="_blank" icon="i-lucide-shopping-cart" label="Bán hàng" size="xl" block
           class="h-12 bg-awning font-bold text-amber-950 shadow-lg shadow-black/15 hover:bg-amber-400"
           :ui="{ base: 'justify-center' }"
         />

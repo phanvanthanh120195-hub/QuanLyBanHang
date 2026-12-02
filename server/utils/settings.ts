@@ -35,7 +35,10 @@ export async function updateSettings(db: Db, input: SettingsUpdateInput, userId:
   return db.transaction(async (tx) => {
     const before = await getAllSettings(tx)
     for (const [key, value] of Object.entries(input) as [SettingKey, unknown][]) {
-      await tx.insert(schema.settings).values({ key, value })
+      // Drizzle biến null của JS thành SQL NULL → vi phạm NOT NULL của settings.value (lỗi 500 khi tắt
+      // "Có tài khoản ngân hàng"). Ghi JSON null ('null'::jsonb); khi đọc ra vẫn là null như trước.
+      const jsonValue = value === null ? sql`'null'::jsonb` : value
+      await tx.insert(schema.settings).values({ key, value: jsonValue })
         .onConflictDoUpdate({ target: schema.settings.key, set: { value: sql`excluded.value` } })
     }
     const keys = Object.keys(input) as SettingKey[]
