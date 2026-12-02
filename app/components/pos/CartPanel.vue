@@ -30,6 +30,25 @@ function increase(key: string, qty: number) {
   const err = cart.setQuantity(key, qty + 1)
   if (err) toast.add({ title: err, color: 'warning', icon: 'i-lucide-package-x', duration: 2500 })
 }
+// Ô số lượng: gõ thẳng số, áp dụng khi Enter / rời ô. Trống hoặc 0 → giữ số cũ (bỏ món bằng nút thùng rác).
+// Vượt tồn → đặt bằng số tối đa còn bán được và báo.
+function commitQty(e: Event, key: string) {
+  const el = e.target as HTMLInputElement
+  const line = cart.lines.find(l => l.key === key)
+  if (!line) return
+  const n = Number.parseInt(el.value.replace(/\D/g, ''), 10)
+  if (n > 0 && n !== line.quantity) {
+    const err = cart.setQuantity(key, n)
+    if (err) {
+      const p = useCatalogStore().byId.get(line.productId)
+      const max = p ? Math.floor((p.stockQty - cart.usedBase(line.productId, key)) / line.factor) : 0
+      if (max > line.quantity) cart.setQuantity(key, max)
+      toast.add({ title: err, color: 'warning', icon: 'i-lucide-package-x', duration: 2500 })
+    }
+  }
+  el.value = String(line.quantity)
+}
+function selectAll(e: FocusEvent) { (e.target as HTMLInputElement).select() }
 function pickCash(v: number | null) { cart.method = 'cash'; cart.cashReceived = v }
 
 // Ô "Khách đưa": gõ số tiền → tự chuyển sang tiền mặt; xoá trắng = khách đưa đủ
@@ -62,7 +81,12 @@ function onCashEnter() { if (!short.value && !cart.isEmpty) emit('pay') }
             <button type="button" class="flex size-10 items-center justify-center text-slate-600 active:bg-white" :aria-label="`Bớt ${l.name}`" @click="decrease(l.key, l.quantity, l.name)">
               <UIcon :name="l.quantity > 1 ? 'i-lucide-minus' : 'i-lucide-trash-2'" class="size-4" :class="{ 'text-red-600': l.quantity === 1 }" />
             </button>
-            <span class="money w-8 text-center font-bold" :aria-label="`Số lượng ${l.quantity}`">{{ l.quantity }}</span>
+            <input
+              :value="l.quantity" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" enterkeyhint="done"
+              class="money h-10 w-12 rounded-lg bg-transparent text-center font-bold outline-none focus:bg-white focus:ring-2 focus:ring-brand-500"
+              :aria-label="`Số lượng ${l.name}`" data-testid="cart-qty"
+              @focus="selectAll" @change="commitQty($event, l.key)" @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
+            >
             <button type="button" class="flex size-10 items-center justify-center text-slate-600 active:bg-white" :aria-label="`Thêm ${l.name}`" @click="increase(l.key, l.quantity)">
               <UIcon name="i-lucide-plus" class="size-4" />
             </button>
