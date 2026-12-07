@@ -33,7 +33,7 @@
     "@iconify-json/lucide": "^1.2.161",
     "@nuxt/ui": "^4.13.1",
     "@pinia/nuxt": "^1.0.3",
-    "@supabase/supabase-js": "^2.119.2",
+    "@supabase/supabase-js": "^2.120.0",
     "drizzle-orm": "^0.45.4",
     "h3": "1.15.11",
     "jose": "^6.2.18",
